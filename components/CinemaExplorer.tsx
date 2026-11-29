@@ -757,16 +757,15 @@ export default function CinemaExplorer({
                     const ticketPrice = group.slots[0]?.ticketPrice || 50000;
 
                     const openModal = () =>
-                      setActiveModalMovie({
-                        id: group.meta?.id,
-                        slug: group.meta?.slug,
-                        title: group.title,
-                        genre,
-                        durationMin: duration,
-                        rating: group.rating,
-                        posterUrl: poster,
-                        synopsis,
-                      });
+                        setActiveModalMovie({
+                            id: group.meta?.id || group.title,
+                            title: group.title,
+                            genre,
+                            durationMin: duration,
+                            rating: group.rating,
+                            posterUrl: poster,
+                            synopsis,
+                        });
 
                     const currentAreaLabel = currentCinema
                     ? inferAreaAndProvince(currentCinema).area
