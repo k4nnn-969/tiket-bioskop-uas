@@ -2,122 +2,214 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
+import MovieDetailModal, { MovieModalData } from "@/components/MovieDetailModal";
 
-interface CinemaItem {
+export interface ExplorerCinema {
   id: string;
   slug: string;
   name: string;
   brand: string;
   city: string;
   address: string;
-  phone: string;
-  operatingHours: string;
-  facilities: string[];
   studioTypes: string;
   totalStudios: number;
-  ticketBaseInfo: string;
-  mapUrl?: string;
-  activeShowtimesCount: number;
+  operatingHours?: string;
+  phone?: string | null;
+  facilities?: string;
+  mapUrl?: string | null;
 }
 
-interface ScheduleSlot {
+export interface ExplorerShowtime {
   id: string;
+  cinemaId: string | null;
+  cinema: string;
+  movieId: string | null;
+  movieTitle: string;
+  rating: string;
   studio: string;
   studioType: string;
   showDate: string;
   showTime: string;
   ticketPrice: number;
-  adminFee: number;
   totalSeats: number;
   bookedCount: number;
-  availableSeats: number;
 }
 
-interface MovieScheduleGroup {
-  movieId: string | null;
-  title: string;
+export interface ExplorerMovie {
+  id: string;
   slug: string;
+  title: string;
   genre: string;
   durationMin: number;
   rating: string;
   posterUrl: string;
   synopsis: string;
-  schedules: ScheduleSlot[];
 }
 
-const REGION_MAP: Record<string, string[]> = {
+interface CinemaExplorerProps {
+  cinemas: ExplorerCinema[];
+  showtimes: ExplorerShowtime[];
+  movies: ExplorerMovie[];
+}
+
+const PROVINCES = ["Semua", "DKI Jakarta", "Jawa Barat", "Banten"];
+
+const AREA_BY_PROVINCE: Record<string, string[]> = {
+  "Semua": [
+    "Semua",
+    "Jakarta Pusat",
+    "Jakarta Selatan",
+    "Jakarta Barat",
+    "Jakarta Utara",
+    "Jakarta Timur",
+    "Bogor",
+    "Depok",
+    "Bekasi",
+    "Tangerang",
+  ],
   "DKI Jakarta": [
+    "Semua",
     "Jakarta Pusat",
     "Jakarta Selatan",
     "Jakarta Barat",
     "Jakarta Utara",
     "Jakarta Timur",
   ],
-  "Jawa Barat": ["Bogor", "Depok", "Bekasi"],
-  Banten: ["Tangerang"],
+  "Jawa Barat": ["Semua", "Bogor", "Depok", "Bekasi"],
+  Banten: ["Semua", "Tangerang"],
 };
 
+const STUDIO_BRANDS = ["Semua", "XXI", "IMAX", "Premiere", "CGV"];
+
 const FACILITY_OPTIONS = [
-  "Dolby Atmos",
-  "IMAX",
-  "The Premiere",
-  "XXI Cafe",
-  "Musholla",
+  { key: "Dolby Atmos", emoji: "🔊" },
+  { key: "XXI Cafe", emoji: "☕" },
+  { key: "Musholla", emoji: "🕌" },
+  { key: "Wheelchair Access", emoji: "♿" },
 ];
 
-function inferKabKota(item: CinemaItem): string {
-  const addr = item.address.toLowerCase();
-  if (addr.includes("jakarta pusat")) return "Jakarta Pusat";
-  if (addr.includes("jakarta selatan")) return "Jakarta Selatan";
-  if (addr.includes("jakarta barat")) return "Jakarta Barat";
-  if (addr.includes("jakarta utara")) return "Jakarta Utara";
-  if (addr.includes("jakarta timur")) return "Jakarta Timur";
-  return item.city;
+const FAVORITES_KEY = "tixid_favorite_cinemas";
+
+function inferAreaAndProvince(cinema: ExplorerCinema) {
+  const text = `${cinema.name} ${cinema.address} ${cinema.city}`.toLowerCase();
+
+  if (cinema.city === "Jakarta") {
+    if (
+      text.includes("pusat") ||
+      text.includes("thamrin") ||
+      text.includes("senayan") ||
+      text.includes("sudirman")
+    ) {
+      return { province: "DKI Jakarta", area: "Jakarta Pusat" };
+    }
+    if (
+      text.includes("selatan") ||
+      text.includes("gandaria") ||
+      text.includes("pondok indah") ||
+      text.includes("kasablanka") ||
+      text.includes("blok m")
+    ) {
+      return { province: "DKI Jakarta", area: "Jakarta Selatan" };
+    }
+    if (
+      text.includes("barat") ||
+      text.includes("central park") ||
+      text.includes("puri") ||
+      text.includes("taman anggrek")
+    ) {
+      return { province: "DKI Jakarta", area: "Jakarta Barat" };
+    }
+    if (
+      text.includes("utara") ||
+      text.includes("kelapa gading") ||
+      text.includes("pik") ||
+      text.includes("pluit")
+    ) {
+      return { province: "DKI Jakarta", area: "Jakarta Utara" };
+    }
+    if (text.includes("timur") || text.includes("cakung") || text.includes("bassura")) {
+      return { province: "DKI Jakarta", area: "Jakarta Timur" };
+    }
+    return { province: "DKI Jakarta", area: "Jakarta Pusat" };
+  }
+
+  if (cinema.city === "Tangerang") {
+    return { province: "Banten", area: "Tangerang" };
+  }
+
+  if (["Bogor", "Depok", "Bekasi"].includes(cinema.city)) {
+    return { province: "Jawa Barat", area: cinema.city };
+  }
+
+  return { province: "DKI Jakarta", area: cinema.city };
 }
 
-function inferProvince(item: CinemaItem): string {
-  const kab = inferKabKota(item);
-  if (kab.startsWith("Jakarta")) return "DKI Jakarta";
-  if (kab === "Tangerang") return "Banten";
-  return "Jawa Barat";
+function formatDateTab(dateStr: string) {
+  const date = new Date(`${dateStr}T00:00:00`);
+  const days = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+  const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  return {
+    dayName: days[date.getDay()],
+    dayNum: String(date.getDate()),
+    monthName: months[date.getMonth()],
+  };
 }
 
 export default function CinemaExplorer({
-  initialSlug,
-}: {
-  initialSlug?: string;
-}) {
-  const [cinemas, setCinemas] = useState<CinemaItem[]>([]);
-  const [selectedProvince, setSelectedProvince] = useState("ALL");
-  const [selectedKabKota, setSelectedKabKota] = useState("ALL");
-  const [selectedBrand, setSelectedBrand] = useState("ALL");
+  cinemas,
+  showtimes,
+  movies,
+}: CinemaExplorerProps) {
+  const [selectedProvince, setSelectedProvince] = useState("DKI Jakarta");
+  const [selectedArea, setSelectedArea] = useState("Semua");
+  const [search, setSearch] = useState("");
+  const [selectedBrand, setSelectedBrand] = useState("Semua");
   const [selectedFacilities, setSelectedFacilities] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<"RECOMMENDED" | "STUDIOS" | "NAME">(
-    "RECOMMENDED"
-  );
-  const [selectedTimePeriod, setSelectedTimePeriod] = useState("ALL");
-  const [ticketCount, setTicketCount] = useState<number>(1);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [activeCinemaSlug, setActiveCinemaSlug] = useState<string>("");
   const [favorites, setFavorites] = useState<string[]>([]);
-  const [activeSlug, setActiveSlug] = useState<string>(initialSlug || "");
+  const [copiedShare, setCopiedShare] = useState(false);
 
-  const [detailCinema, setDetailCinema] = useState<CinemaItem | null>(null);
-  const [availableDates, setAvailableDates] = useState<string[]>([]);
-  const [activeDate, setActiveDate] = useState<string>("");
-  const [movies, setMovies] = useState<MovieScheduleGroup[]>([]);
-  const [selectedMovieDetail, setSelectedMovieDetail] =
-    useState<MovieScheduleGroup | null>(null);
+  const availableDates = useMemo(
+    () => Array.from(new Set(showtimes.map((s) => s.showDate))).sort(),
+    [showtimes]
+  );
+  const [selectedDate, setSelectedDate] = useState(availableDates[0] || "");
+  const [timeSlotFilter, setTimeSlotFilter] = useState<"ALL" | "SIANG" | "SORE" | "MALAM">("ALL");
+  const [activeModalMovie, setActiveModalMovie] = useState<MovieModalData | null>(null);
 
-  const [loadingList, setLoadingList] = useState(true);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-  const [showPromoBanner, setShowPromoBanner] = useState(true);
-  const [copiedToast, setCopiedToast] = useState(false);
+  useEffect(() => {
+    const syncFromHeader = () => {
+      try {
+        const headerLoc = localStorage.getItem("tixid_header_location") || "Jakarta";
+        if (headerLoc === "Jakarta") {
+          setSelectedProvince("DKI Jakarta");
+          setSelectedArea("Semua");
+        } else if (headerLoc === "All Jabodetabek") {
+          setSelectedProvince("Semua Provinsi");
+          setSelectedArea("Semua");
+        } else if (["Bogor", "Depok", "Bekasi"].includes(headerLoc)) {
+          setSelectedProvince("Jawa Barat");
+          setSelectedArea(headerLoc);
+        } else if (headerLoc === "Tangerang") {
+          setSelectedProvince("Banten");
+          setSelectedArea("Tangerang");
+        } else {
+          setSelectedProvince("Semua Provinsi");
+          setSelectedArea("Semua");
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    syncFromHeader();
+    window.addEventListener("tixid-location-change", syncFromHeader);
+    return () => window.removeEventListener("tixid-location-change", syncFromHeader);
+  }, []);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("tixid_favorite_cinemas");
+      const saved = localStorage.getItem(FAVORITES_KEY);
       if (saved) setFavorites(JSON.parse(saved));
     } catch {
       // ignore
@@ -130,7 +222,7 @@ export default function CinemaExplorer({
         ? prev.filter((item) => item !== slug)
         : [...prev, slug];
       try {
-        localStorage.setItem("tixid_favorite_cinemas", JSON.stringify(updated));
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(updated));
       } catch {
         // ignore
       }
@@ -138,1067 +230,673 @@ export default function CinemaExplorer({
     });
   };
 
-  const toggleFacilityCheck = (facility: string) => {
+  const toggleFacility = (facility: string) => {
     setSelectedFacilities((prev) =>
-      prev.includes(facility)
-        ? prev.filter((item) => item !== facility)
-        : [...prev, facility]
+      prev.includes(facility) ? prev.filter((f) => f !== facility) : [...prev, facility]
     );
   };
 
-  useEffect(() => {
-    async function fetchCinemas() {
-      setLoadingList(true);
-      try {
-        const res = await fetch("/api/cinemas");
-        const data = await res.json();
-        const list: CinemaItem[] = data.cinemas || [];
-        setCinemas(list);
-
-        if (!initialSlug && list.length > 0 && !activeSlug) {
-          setActiveSlug(list[0].slug);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoadingList(false);
-      }
-    }
-    fetchCinemas();
-  }, [initialSlug]);
-
-  const availableKabKotaOptions = useMemo(() => {
-    if (selectedProvince !== "ALL") {
-      return REGION_MAP[selectedProvince] || [];
-    }
-    return Object.values(REGION_MAP).flat();
-  }, [selectedProvince]);
-
   const filteredCinemas = useMemo(() => {
     return cinemas
-      .filter((c) => {
-        const prov = inferProvince(c);
-        const kab = inferKabKota(c);
+      .filter((cinema) => {
+        const { province, area } = inferAreaAndProvince(cinema);
+        const matchProvince =
+          selectedProvince === "Semua Provinsi" || province === selectedProvince;
+        const matchArea = selectedArea === "Semua" || area === selectedArea;
 
-        if (selectedProvince !== "ALL" && prov !== selectedProvince) {
-          return false;
-        }
-        if (selectedKabKota !== "ALL" && kab !== selectedKabKota) {
-          return false;
-        }
-        if (selectedBrand !== "ALL" && c.brand !== selectedBrand) return false;
+        const matchSearch =
+          cinema.name.toLowerCase().includes(search.toLowerCase()) ||
+          cinema.address.toLowerCase().includes(search.toLowerCase()) ||
+          cinema.city.toLowerCase().includes(search.toLowerCase());
 
-        if (selectedFacilities.length > 0) {
-          const hasAllChecked = selectedFacilities.every((fac) =>
-            c.facilities.some((item) =>
-              item.toLowerCase().includes(fac.toLowerCase())
-            )
-          );
-          if (!hasAllChecked) return false;
-        }
+        const matchBrand =
+          selectedBrand === "Semua" ||
+          cinema.brand.toLowerCase().includes(selectedBrand.toLowerCase()) ||
+          cinema.studioTypes.toLowerCase().includes(selectedBrand.toLowerCase());
 
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const match =
-            c.name.toLowerCase().includes(q) ||
-            c.address.toLowerCase().includes(q) ||
-            c.city.toLowerCase().includes(q) ||
-            kab.toLowerCase().includes(q) ||
-            prov.toLowerCase().includes(q);
-          if (!match) return false;
-        }
-        return true;
+        const parsedFacilities: string[] = (() => {
+          try {
+            return JSON.parse(cinema.facilities || "[]");
+          } catch {
+            return [];
+          }
+        })();
+
+        const matchFacilities = selectedFacilities.every(
+          (fac) =>
+            parsedFacilities.some((pf) => pf.toLowerCase().includes(fac.toLowerCase())) ||
+            cinema.studioTypes.toLowerCase().includes(fac.toLowerCase())
+        );
+
+        return matchProvince && matchArea && matchSearch && matchBrand && matchFacilities;
       })
-      .sort((a, b) => {
-        const aFav = favorites.includes(a.slug) ? 1 : 0;
-        const bFav = favorites.includes(b.slug) ? 1 : 0;
-        if (aFav !== bFav) return bFav - aFav;
-        if (sortBy === "STUDIOS") return b.totalStudios - a.totalStudios;
-        if (sortBy === "NAME") return a.name.localeCompare(b.name);
-        return b.activeShowtimesCount - a.activeShowtimesCount;
-      });
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [
     cinemas,
     selectedProvince,
-    selectedKabKota,
+    selectedArea,
+    search,
     selectedBrand,
     selectedFacilities,
-    sortBy,
-    searchQuery,
-    favorites,
   ]);
 
   useEffect(() => {
-    if (!activeSlug) return;
-    async function fetchCinemaDetail() {
-      setLoadingDetail(true);
-      try {
-        const query = activeDate ? `?date=${encodeURIComponent(activeDate)}` : "";
-        const res = await fetch(`/api/cinemas/${activeSlug}${query}`);
-        if (!res.ok) {
-          setDetailCinema(null);
-          return;
-        }
-        const data = await res.json();
-        setDetailCinema(data.cinema);
-        setAvailableDates(data.availableDates || []);
-        if (data.activeDate && data.activeDate !== activeDate) {
-          setActiveDate(data.activeDate);
-        }
-        setMovies(data.movies || []);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoadingDetail(false);
-      }
+    if (filteredCinemas.length === 0) {
+      setActiveCinemaSlug("");
+      return;
     }
-    fetchCinemaDetail();
-  }, [activeSlug, activeDate]);
-
-  const handleSelectCinema = (slug: string) => {
-    setActiveSlug(slug);
-    setActiveDate("");
-    window.history.replaceState(null, "", `/cinemas/${slug}`);
-  };
-
-  const handleShare = () => {
-    if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedToast(true);
-      setTimeout(() => setCopiedToast(false), 2500);
+    const stillExists = filteredCinemas.some((c) => c.slug === activeCinemaSlug);
+    if (!stillExists) {
+      setActiveCinemaSlug(filteredCinemas[0].slug);
     }
-  };
+  }, [filteredCinemas, activeCinemaSlug]);
 
-  const formatRupiah = (amount: number) =>
-    new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(amount);
+  const currentCinema = useMemo(
+    () => filteredCinemas.find((c) => c.slug === activeCinemaSlug) || filteredCinemas[0],
+    [filteredCinemas, activeCinemaSlug]
+  );
 
-  const checkIsWeekend = (dateStr: string) => {
-    if (!dateStr) return false;
-    const day = new Date(`${dateStr}T00:00:00`).getDay();
-    return day === 0 || day === 6;
-  };
-
-  const formatDateCard = (dateStr: string, idx: number) => {
-    const parsed = new Date(`${dateStr}T00:00:00`);
-    if (isNaN(parsed.getTime())) {
-      return {
-        top: idx === 0 ? "Hari Ini" : "Jadwal",
-        day: dateStr,
-        month: "",
-        isWeekend: false,
-      };
+  const currentFacilities = useMemo(() => {
+    if (!currentCinema?.facilities) return [];
+    try {
+      return JSON.parse(currentCinema.facilities) as string[];
+    } catch {
+      return [];
     }
-    const dayIdx = parsed.getDay();
-    const days = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-    const months = [
-      "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-      "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
-    ];
-    return {
-      top: idx === 0 ? "Hari Ini" : days[dayIdx],
-      day: String(parsed.getDate()),
-      month: months[parsed.getMonth()],
-      isWeekend: dayIdx === 0 || dayIdx === 6,
-    };
-  };
+  }, [currentCinema]);
 
-  const filterSlotsByTime = (slots: ScheduleSlot[]) => {
-    if (selectedTimePeriod === "ALL") return slots;
-    return slots.filter((s) => {
-      const hour = parseInt(s.showTime.split(":")[0], 10);
-      if (selectedTimePeriod === "AFTERNOON") return hour < 15;
-      if (selectedTimePeriod === "EVENING") return hour >= 15 && hour <= 18;
-      if (selectedTimePeriod === "NIGHT") return hour > 18;
-      return true;
+  const movieMap = useMemo(() => {
+    const map: Record<string, ExplorerMovie> = {};
+    for (const m of movies) {
+      map[m.id] = m;
+      map[m.title] = m;
+    }
+    return map;
+  }, [movies]);
+
+  const groupedMovies = useMemo(() => {
+    if (!currentCinema) return [];
+
+    const filteredSlots = showtimes.filter((s) => {
+      const matchCinema =
+        s.cinemaId === currentCinema.id || s.cinema === currentCinema.name;
+      const matchDate = s.showDate === selectedDate;
+
+      const hour = parseInt(s.showTime.split(":")[0] || "12", 10);
+      const matchTime =
+        timeSlotFilter === "ALL" ||
+        (timeSlotFilter === "SIANG" && hour < 15) ||
+        (timeSlotFilter === "SORE" && hour >= 15 && hour <= 18) ||
+        (timeSlotFilter === "MALAM" && hour > 18);
+
+      return matchCinema && matchDate && matchTime;
     });
+
+    const groups: Record<
+      string,
+      { meta: ExplorerMovie | null; title: string; rating: string; slots: ExplorerShowtime[] }
+    > = {};
+
+    for (const slot of filteredSlots) {
+      const key = slot.movieId || slot.movieTitle;
+      if (!groups[key]) {
+        groups[key] = {
+          meta: (slot.movieId && movieMap[slot.movieId]) || movieMap[slot.movieTitle] || null,
+          title: slot.movieTitle,
+          rating: slot.rating,
+          slots: [],
+        };
+      }
+      groups[key].slots.push(slot);
+    }
+
+    return Object.values(groups).map((g) => ({
+      ...g,
+      slots: g.slots.sort((a, b) => a.showTime.localeCompare(b.showTime)),
+    }));
+  }, [currentCinema, showtimes, selectedDate, timeSlotFilter, movieMap]);
+
+  const handleShareMaps = async () => {
+    if (!currentCinema) return;
+    const shareLink =
+      currentCinema.mapUrl ||
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${currentCinema.name} ${currentCinema.address}`
+      )}`;
+
+    try {
+      await navigator.clipboard.writeText(shareLink);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2500);
+    } catch {
+      window.open(shareLink, "_blank", "noopener,noreferrer");
+    }
   };
 
-  const resetAllFilters = () => {
-    setSelectedProvince("ALL");
-    setSelectedKabKota("ALL");
-    setSelectedBrand("ALL");
-    setSelectedFacilities([]);
-    setSearchQuery("");
-  };
+  const areasForSelectedProvince =
+  AREA_BY_PROVINCE[selectedProvince] ||
+  AREA_BY_PROVINCE["Semua Provinsi"] ||
+  ["Semua"];
 
-  const isWeekendActive = checkIsWeekend(activeDate);
-  const activeFilterCount =
-    (selectedProvince !== "ALL" ? 1 : 0) +
-    (selectedKabKota !== "ALL" ? 1 : 0) +
-    (selectedBrand !== "ALL" ? 1 : 0) +
-    selectedFacilities.length;
+  const isCurrentFav = currentCinema ? favorites.includes(currentCinema.slug) : false;
+    const currentAreaLabel = currentCinema ? inferAreaAndProvince(currentCinema).area : "";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F7FA] text-slate-900">
-      <SiteHeader />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7">
-
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 mb-6 shadow-xs space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1A56DB] bg-blue-50 px-3 py-1 rounded-full">
-                  🗺️ Filter Provinsi &amp; Kota/Kabupaten
-                </span>
-                <span className="text-xs text-slate-400">
-                  {cinemas.length} lokasi bioskop terdaftar
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#0B192C] mt-1.5">
-                Jelajahi Bioskop &amp; Jadwal Tayang
-              </h1>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-xl border border-slate-200/70">
-              {["ALL", ...Object.keys(REGION_MAP)].map((prov) => {
-                const active = selectedProvince === prov;
-                return (
-                  <button
-                    key={prov}
-                    type="button"
-                    onClick={() => {
-                      setSelectedProvince(prov);
-                      setSelectedKabKota("ALL");
-                    }}
-                    style={
-                      active
-                        ? { backgroundColor: "#0B192C", color: "#ffffff" }
-                        : undefined
-                    }
-                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
-                      active
-                        ? "!text-white shadow-xs"
-                        : "text-slate-600 hover:text-[#0B192C] hover:bg-white/70"
-                    }`}
-                  >
-                    {prov === "ALL" ? "Semua Provinsi" : prov}
-                  </button>
-                );
-              })}
-            </div>
+    <div className="space-y-5 text-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#1a56db]">
+              🗺️ Filter Wilayah • {filteredCinemas.length} lokasi tersedia
+            </span>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">
+              Jelajahi Bioskop & Jadwal Tayang
+            </h1>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-400 mr-1">
-              Kota / Kabupaten:
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedKabKota("ALL")}
-              style={
-                selectedKabKota === "ALL"
-                  ? { backgroundColor: "#1A56DB", color: "#ffffff" }
-                  : undefined
-              }
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
-                selectedKabKota === "ALL"
-                  ? "!text-white"
-                  : "bg-slate-50 border border-slate-200 text-slate-600 hover:border-[#1A56DB]"
-              }`}
-            >
-              Semua Kota/Kab
-            </button>
-            {availableKabKotaOptions.map((kab) => {
-              const active = selectedKabKota === kab;
+          <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+            {PROVINCES.map((prov) => {
+              const active = selectedProvince === prov;
               return (
                 <button
-                  key={kab}
+                  key={prov}
                   type="button"
-                  onClick={() => setSelectedKabKota(kab)}
-                  style={
+                  onClick={() => {
+                    setSelectedProvince(prov);
+                    setSelectedArea("Semua");
+                  }}
+                  style={{ color: active ? "#ffffff" : "#1e293b" }}
+                  className={`rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
                     active
-                      ? { backgroundColor: "#1A56DB", color: "#ffffff" }
-                      : undefined
-                  }
-                  className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
-                    active
-                      ? "!text-white"
-                      : "bg-slate-50 border border-slate-200 text-slate-600 hover:border-[#1A56DB]"
+                      ? "bg-[#0f1f3d] shadow-sm"
+                      : "hover:bg-white/80"
                   }`}
                 >
-                  {kab}
+                  {prov}
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-          <aside className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 lg:sticky lg:top-20 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-extrabold text-[#0B192C]">
-                  Pilih Bioskop
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Menampilkan {filteredCinemas.length} cabang
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {activeFilterCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className="text-[11px] font-semibold text-rose-600 hover:underline"
-                  >
-                    Reset ({activeFilterCount})
-                  </button>
-                )}
-                <Link
-                  href="/showtimes"
-                  className="text-xs font-semibold text-[#1A56DB] hover:underline"
-                >
-                  Lintas Bioskop →
-                </Link>
-              </div>
-            </div>
-
-            <div className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama mal, kota, atau provinsi..."
-                className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1A56DB] focus:bg-white transition"
-              />
-              <span className="absolute left-3 top-2.5 text-slate-400 text-sm">
-                🔍
-              </span>
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-2.5 text-xs text-slate-400 hover:text-slate-700"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1.5">
-                Tipe Studio &amp; Jaringan
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: "ALL", label: "Semua" },
-                  { id: "XXI", label: "XXI" },
-                  { id: "IMAX", label: "IMAX" },
-                  { id: "THE PREMIERE", label: "Premiere" },
-                  { id: "CGV", label: "CGV" },
-                ].map((b) => {
-                  const active = selectedBrand === b.id;
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => setSelectedBrand(b.id)}
-                      style={
-                        active
-                          ? { backgroundColor: "#1A56DB", color: "#ffffff" }
-                          : undefined
-                      }
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
-                        active
-                          ? "!text-white shadow-2xs"
-                          : "bg-slate-50 border border-slate-200 text-slate-700 hover:border-[#1A56DB]"
-                      }`}
-                    >
-                      {b.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[11px] font-semibold text-slate-400">
-                  Ceklis Fasilitas Bioskop
-                </label>
-                {selectedFacilities.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedFacilities([])}
-                    className="text-[10px] font-semibold text-[#1A56DB] hover:underline"
-                  >
-                    Hapus ceklis
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {FACILITY_OPTIONS.map((fac) => {
-                  const checked = selectedFacilities.includes(fac);
-                  return (
-                    <button
-                      key={fac}
-                      type="button"
-                      onClick={() => toggleFacilityCheck(fac)}
-                      style={
-                        checked
-                          ? {
-                              backgroundColor: "#EFF6FF",
-                              borderColor: "#1A56DB",
-                              color: "#1E40AF",
-                            }
-                          : undefined
-                      }
-                      className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center gap-1.5 ${
-                        checked
-                          ? "shadow-2xs"
-                          : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
-                      }`}
-                    >
-                      <span
-                        style={
-                          checked
-                            ? { backgroundColor: "#1A56DB", color: "#ffffff" }
-                            : undefined
-                        }
-                        className={`w-4 h-4 rounded flex items-center justify-center text-[10px] border ${
-                          checked
-                            ? "border-[#1A56DB] !text-white"
-                            : "border-slate-300 bg-slate-50 text-transparent"
-                        }`}
-                      >
-                        ✓
-                      </span>
-                      <span>{fac}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="pt-1">
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                Urutkan Daftar Bioskop
-              </label>
-              <select
-                value={sortBy}
-                onChange={(e) =>
-                  setSortBy(
-                    e.target.value as "RECOMMENDED" | "STUDIOS" | "NAME"
-                  )
-                }
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none focus:border-[#1A56DB]"
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          <span className="text-xs font-bold text-slate-500 mr-1">Area:</span>
+          {areasForSelectedProvince.map((area) => {
+            const active = selectedArea === area;
+            return (
+              <button
+                key={area}
+                type="button"
+                onClick={() => setSelectedArea(area)}
+                style={{ color: active ? "#ffffff" : "#1e293b" }}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+                  active
+                    ? "bg-[#1a56db] shadow-sm"
+                    : "border border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50"
+                }`}
               >
-                <option value="RECOMMENDED">Rekomendasi &amp; Jadwal Terbanyak</option>
-                <option value="STUDIOS">Studio Terbanyak</option>
-                <option value="NAME">Nama Bioskop (A–Z)</option>
-              </select>
+                {area}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+        <aside className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">Pilih Bioskop</h2>
+              <p className="text-xs text-slate-500">
+                Menampilkan {filteredCinemas.length} cabang
+              </p>
             </div>
 
-            <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1 pt-2 border-t border-slate-100">
-              {loadingList ? (
-                [1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className="h-16 rounded-xl bg-slate-100 animate-pulse"
-                  />
-                ))
-              ) : filteredCinemas.length === 0 ? (
-                <div className="text-center py-8 space-y-2">
-                  <p className="text-xs text-slate-500">
-                    Tidak ada bioskop yang cocok dengan filter ini.
-                  </p>
+            <Link
+              href="/showtimes"
+              style={{ color: "#1a56db" }}
+              className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-3.5 py-1.5 text-xs font-extrabold hover:bg-blue-100 transition-all"
+            >
+              <span>More</span>
+              <span>→</span>
+            </Link>
+          </div>
+
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama mal atau bioskop..."
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-900 placeholder-slate-400 focus:border-[#1a56db] focus:bg-white focus:outline-none"
+          />
+
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Studio & Jaringan
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {STUDIO_BRANDS.map((brand) => {
+                const active = selectedBrand === brand;
+                return (
                   <button
+                    key={brand}
                     type="button"
-                    onClick={resetAllFilters}
-                    className="text-xs font-semibold text-[#1A56DB] hover:underline"
+                    onClick={() => setSelectedBrand(brand)}
+                    style={{ color: active ? "#ffffff" : "#1e293b" }}
+                    className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                      active
+                        ? "bg-[#1a56db]"
+                        : "border border-slate-200 bg-slate-50 hover:bg-slate-100"
+                    }`}
                   >
-                    Reset Semua Filter
+                    {brand}
                   </button>
-                </div>
-              ) : (
-                filteredCinemas.map((cinema) => {
-                  const isSelected = cinema.slug === activeSlug;
-                  const isFav = favorites.includes(cinema.slug);
-                  const kabLabel = inferKabKota(cinema);
-                  return (
-                    <div
-                      key={cinema.id}
-                      onClick={() => handleSelectCinema(cinema.slug)}
-                      className={`cursor-pointer rounded-xl p-3.5 border transition flex items-center justify-between gap-3 ${
-                        isSelected
-                          ? "bg-blue-50/80 border-[#1A56DB] ring-1 ring-[#1A56DB]/20"
-                          : "bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/60"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Fasilitas
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {FACILITY_OPTIONS.map((fac) => {
+                const active = selectedFacilities.includes(fac.key);
+                return (
+                  <button
+                    key={fac.key}
+                    type="button"
+                    onClick={() => toggleFacility(fac.key)}
+                    style={{ color: active ? "#1a56db" : "#1e293b" }}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition-all ${
+                      active
+                        ? "border-[#1a56db] bg-blue-50"
+                        : "border-slate-200 bg-slate-50 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span>{fac.emoji}</span>
+                    <span>{fac.key}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            {filteredCinemas.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+                Tidak ada bioskop yang cocok dengan filter.
+              </div>
+            ) : (
+              filteredCinemas.map((cinema) => {
+                const isSelected = currentCinema?.slug === cinema.slug;
+                const isFav = favorites.includes(cinema.slug);
+
+                return (
+                  <div
+                    key={cinema.id}
+                    onClick={() => setActiveCinemaSlug(cinema.slug)}
+                    className={`cursor-pointer rounded-xl border p-3 transition-all ${
+                      isSelected
+                        ? "border-[#1a56db] bg-blue-50/70 ring-1 ring-[#1a56db]"
+                        : "border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/70"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             toggleFavorite(cinema.slug);
                           }}
-                          title="Tandai Favorit"
-                          className={`w-8 h-8 rounded-full flex items-center justify-center text-sm border shrink-0 transition ${
+                          title={isFav ? "Hapus dari favorit" : "Tambah ke favorit"}
+                          style={{ color: isFav ? "#ffffff" : "#94a3b8" }}
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs transition-colors ${
                             isFav
-                              ? "bg-amber-400 border-amber-400 text-[#0B192C]"
-                              : "bg-white border-slate-200 text-slate-300 hover:text-amber-400"
+                              ? "border-rose-400 bg-rose-500"
+                              : "border-slate-200 bg-slate-50 hover:border-rose-300"
                           }`}
                         >
-                          ★
+                          {isFav ? "♥" : "♡"}
                         </button>
+
                         <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-[#0B192C] truncate">
+                          <p className="truncate text-xs font-extrabold text-slate-900">
                             {cinema.name}
-                          </h3>
-                          <p className="text-xs text-slate-500 truncate mt-0.5">
-                            {kabLabel} • {cinema.totalStudios} Studio
+                          </p>
+                          <p className="text-[11px] font-medium text-slate-500">
+                            {cinema.city} • {cinema.totalStudios} Studio
                           </p>
                         </div>
                       </div>
 
-                      <div className="text-right shrink-0">
-                        <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                          {cinema.brand === "THE PREMIERE"
-                            ? "Premiere"
-                            : cinema.brand}
-                        </span>
-                        <div className="text-[11px] font-semibold text-[#1A56DB] mt-0.5">
-                          {cinema.activeShowtimesCount} jadwal
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </aside>
-
-          <section className="lg:col-span-8 space-y-5">
-            {loadingDetail && !detailCinema ? (
-              <div className="h-96 rounded-2xl bg-white border border-slate-200 animate-pulse" />
-            ) : !detailCinema ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-                <p className="text-slate-600 font-medium">
-                  Pilih salah satu bioskop di sebelah kiri untuk melihat jadwal tayang.
-                </p>
-              </div>
-            ) : (
-              <>
-
-                <div className="rounded-2xl bg-gradient-to-r from-[#0B192C] via-[#13294B] to-[#1E3A5F] text-white p-6 sm:p-7 shadow-sm relative overflow-hidden">
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 relative z-10">
-                    <div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <span
-                          style={{ backgroundColor: "#1A56DB", color: "#ffffff" }}
-                          className="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold"
-                        >
-                          {inferProvince(detailCinema)} •{" "}
-                          {detailCinema.brand === "THE PREMIERE"
-                            ? "The Premiere"
-                            : detailCinema.brand}
-                        </span>
-                        <span className="text-xs text-slate-300">
-                          {detailCinema.totalStudios} Studio Tersedia
-                        </span>
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                        {detailCinema.name}
-                      </h2>
-                      <p className="text-slate-300 text-xs sm:text-sm mt-1.5">
-                        {detailCinema.address}
-                      </p>
-
-                      <div className="flex flex-wrap gap-2 mt-4">
-                        {detailCinema.facilities.map((fac) => (
-                          <span
-                            key={fac}
-                            className="px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-xs font-medium text-slate-100"
-                          >
-                            ✓ {fac}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={handleShare}
-                        style={{ color: "#ffffff" }}
-                        className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold transition"
-                      >
-                        {copiedToast ? "✓ Link Tersalin" : "🔗 Bagikan"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleFavorite(detailCinema.slug)}
-                        style={{ backgroundColor: "#FACC15", color: "#0B192C" }}
-                        className="px-4 py-2 rounded-xl text-xs font-extrabold transition hover:opacity-95"
-                      >
-                        {favorites.includes(detailCinema.slug)
-                          ? "★ Difavoritkan"
-                          : "★ Favorit"}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
-                    <div className="flex flex-wrap items-center gap-4">
-                      <span>🕒 {detailCinema.operatingHours}</span>
-                      <span>📞 {detailCinema.phone}</span>
-                      <span className="text-amber-300 font-medium">
-                        🎟️ {detailCinema.ticketBaseInfo}
+                      <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[10px] font-extrabold text-slate-700">
+                        {cinema.brand}
                       </span>
                     </div>
-                    {detailCinema.mapUrl && (
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        <section className="lg:col-span-8 space-y-4">
+          {currentCinema && (
+            <>
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f1f3d] via-[#152c56] to-[#1a3a75] p-6 text-white shadow-lg">
+                <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-amber-400/15 blur-2xl" />
+                <div className="pointer-events-none absolute -bottom-14 left-1/3 h-40 w-40 rounded-full bg-blue-400/15 blur-2xl" />
+
+                <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-lg bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-slate-950 shadow-sm">
+                        {currentCinema.brand}
+                      </span>
+                      <span className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-blue-100">
+                        🎬 {currentCinema.totalStudios} Studio
+                      </span>
+                      <span className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-blue-100">
+                        📍 {currentAreaLabel}
+                      </span>
+                    </div>
+
+                    <h2 className="text-2xl font-extrabold tracking-tight text-white">
+                      {currentCinema.name}
+                    </h2>
+                    <p className="max-w-2xl text-xs leading-relaxed text-blue-100/90">
+                      {currentCinema.address}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleShareMaps}
+                      style={{ color: "#ffffff" }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold backdrop-blur-sm hover:bg-white/20 transition-colors"
+                    >
+                      <span>🔗</span>
+                      <span>{copiedShare ? "Link Maps Disalin!" : "Bagikan"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleFavorite(currentCinema.slug)}
+                      style={{ color: "#ffffff" }}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-all ${
+                        isCurrentFav
+                          ? "border-rose-400 bg-rose-500 shadow-md shadow-rose-500/30"
+                          : "border-white/25 bg-white/5 hover:bg-white/15"
+                      }`}
+                    >
+                      <span>{isCurrentFav ? "♥" : "♡"}</span>
+                      <span>Favorit</span>
+                    </button>
+                  </div>
+                </div>
+
+                {currentFacilities.length > 0 && (
+                  <div className="relative mt-4 flex flex-wrap gap-2">
+                    {currentFacilities.map((fac) => (
+                      <span
+                        key={fac}
+                        className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/95 backdrop-blur-sm"
+                      >
+                        ✓ {fac}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-xs">
+                  <div className="flex flex-wrap items-center gap-4 text-blue-100">
+                    <span>🕒 {currentCinema.operatingHours || "10:00 - 23:45 WIB"}</span>
+                    {currentCinema.phone && <span>📞 {currentCinema.phone}</span>}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Link
+                      href={`/cinemas/${currentCinema.slug}/profile`}
+                      style={{ color: "#ffffff" }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold hover:bg-white/20 transition-colors"
+                    >
+                      <span>🏢</span>
+                      <span>Profil Bioskop</span>
+                    </Link>
+                    {currentCinema.mapUrl && (
                       <a
-                        href={detailCinema.mapUrl}
+                        href={currentCinema.mapUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ color: "#FCD34D" }}
-                        className="hover:underline font-semibold"
+                        style={{ color: "#0f172a" }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-extrabold hover:bg-amber-300 transition-colors"
                       >
-                        Buka Google Maps ↗
+                        <span>Buka Google Maps</span>
+                        <span>↗</span>
                       </a>
                     )}
                   </div>
                 </div>
+              </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-600">
-                      Pilih Tanggal Tayang (7 Hari ke Depan)
-                    </span>
-                    {isWeekendActive ? (
-                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                        ⚡ Tarif Weekend (Sabtu–Minggu) Aktif
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-                        ✓ Tarif Normal Weekday
-                      </span>
-                    )}
-                  </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  Pilih Tanggal Tayang
+                </h3>
 
-                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-                    {availableDates.map((dateStr, idx) => {
-                      const formatted = formatDateCard(dateStr, idx);
-                      const isActive = activeDate === dateStr;
-                      return (
-                        <button
-                          key={dateStr}
-                          type="button"
-                          onClick={() => setActiveDate(dateStr)}
-                          style={
-                            isActive
-                              ? {
-                                  backgroundColor: "#1A56DB",
-                                  borderColor: "#1A56DB",
-                                  color: "#ffffff",
-                                }
-                              : undefined
-                          }
-                          className={`py-2.5 px-2 rounded-xl border text-center transition ${
-                            isActive
-                              ? "!text-white shadow-xs"
-                              : formatted.isWeekend
-                              ? "bg-amber-50/70 border-amber-200 text-slate-800 hover:border-amber-400"
-                              : "bg-white border-slate-200 text-slate-700 hover:border-[#1A56DB]"
-                          }`}
-                        >
-                          <div
-                            style={isActive ? { color: "#DBEAFE" } : undefined}
-                            className={`text-[11px] font-bold ${
-                              isActive
-                                ? ""
-                                : formatted.isWeekend
-                                ? "text-amber-700"
-                                : "text-slate-400"
-                            }`}
-                          >
-                            {formatted.top}
-                          </div>
-                          <div className="text-lg font-extrabold leading-tight mt-0.5">
-                            {formatted.day}
-                          </div>
-                          <div
-                            style={isActive ? { color: "#DBEAFE" } : undefined}
-                            className={`text-[11px] font-medium ${
-                              isActive ? "" : "text-slate-500"
-                            }`}
-                          >
-                            {formatted.month}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {[
-                        { id: "ALL", label: "Semua Jam" },
-                        { id: "AFTERNOON", label: "Siang (<15:00)" },
-                        { id: "EVENING", label: "Sore (15–18)" },
-                        { id: "NIGHT", label: "Malam (>18:00)" },
-                      ].map((t) => {
-                        const active = selectedTimePeriod === t.id;
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => setSelectedTimePeriod(t.id)}
-                            style={
-                              active
-                                ? { backgroundColor: "#0B192C", color: "#ffffff" }
-                                : undefined
-                            }
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                              active
-                                ? "!text-white"
-                                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                            }`}
-                          >
-                            {t.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80">
-                      <span className="text-xs font-semibold text-slate-600">
-                        Estimasi:
-                      </span>
-                      {[1, 2, 3, 4].map((num) => {
-                        const active = ticketCount === num;
-                        return (
-                          <button
-                            key={num}
-                            type="button"
-                            onClick={() => setTicketCount(num)}
-                            style={
-                              active
-                                ? { backgroundColor: "#1A56DB", color: "#ffffff" }
-                                : undefined
-                            }
-                            className={`w-6 h-6 rounded-md text-xs font-bold transition ${
-                              active
-                                ? "!text-white"
-                                : "bg-white border border-slate-200 text-slate-700 hover:border-[#1A56DB]"
-                            }`}
-                          >
-                            {num}
-                          </button>
-                        );
-                      })}
-                      <span className="text-[11px] text-slate-500">Tiket</span>
-                    </div>
-                  </div>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-7">
+                  {availableDates.map((d, idx) => {
+                    const { dayName, dayNum, monthName } = formatDateTab(d);
+                    const active = d === selectedDate;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setSelectedDate(d)}
+                        style={{ color: active ? "#ffffff" : "#1e293b" }}
+                        className={`rounded-xl border py-2.5 text-center transition-all ${
+                          active
+                            ? "border-[#1a56db] bg-[#1a56db] shadow-sm"
+                            : "border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-white"
+                        }`}
+                      >
+                        <div className="text-[11px] font-semibold opacity-80">
+                          {idx === 0 ? "Hari Ini" : dayName}
+                        </div>
+                        <div className="text-base font-extrabold leading-tight">{dayNum}</div>
+                        <div className="text-[11px] opacity-80">{monthName}</div>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {showPromoBanner && (
-                  <div
-                    style={{
-                      backgroundColor: isWeekendActive ? "#D97706" : "#059669",
-                      color: "#ffffff",
-                    }}
-                    className="rounded-xl px-5 py-3.5 flex items-center justify-between gap-4 shadow-xs"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-base shrink-0">
-                        {isWeekendActive ? "✨" : "💳"}
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold text-white">
-                          {isWeekendActive
-                            ? "Tarif Akhir Pekan (Sabtu–Minggu) Otomatis Diterapkan"
-                            : "Harga Hemat Weekday + Estimasi Total Otomatis Aktif!"}
-                        </p>
-                        <p className="text-xs text-white/90">
-                          Ubah jumlah tiket di atas untuk melihat estimasi total harga langsung pada tiap jadwal.
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowPromoBanner(false)}
-                      style={{ color: "#ffffff" }}
-                      className="hover:opacity-80 text-sm font-bold px-2"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                  {[
+                    { label: "Semua", value: "ALL" as const },
+                    { label: "Siang (<15:00)", value: "SIANG" as const },
+                    { label: "Sore (15–18)", value: "SORE" as const },
+                    { label: "Malam (>18:00)", value: "MALAM" as const },
+                  ].map((slot) => {
+                    const active = timeSlotFilter === slot.value;
+                    return (
+                      <button
+                        key={slot.value}
+                        type="button"
+                        onClick={() => setTimeSlotFilter(slot.value)}
+                        style={{ color: active ? "#ffffff" : "#1e293b" }}
+                        className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                          active
+                            ? "bg-[#0f1f3d]"
+                            : "bg-slate-100 hover:bg-slate-200"
+                        }`}
+                      >
+                        {slot.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                {movies.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
-                    Tidak ada jadwal tayang pada tanggal ini.
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {movies.map((movie) => {
-                      const timeFilteredSchedules = filterSlotsByTime(
-                        movie.schedules
-                      );
-                      if (timeFilteredSchedules.length === 0) return null;
+              {groupedMovies.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+                  Tidak ada jadwal tayang pada sesi jam ini. Coba pilih{" "}
+                  <strong>Semua</strong>.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {groupedMovies.map((group) => {
+                    const poster = group.meta?.posterUrl || "/img/Resident_Evil.webp";
+                    const genre = group.meta?.genre || "Feature Film";
+                    const duration = group.meta?.durationMin || 115;
+                    const synopsis =
+                      group.meta?.synopsis || "Saksikan penayangannya di layar lebar.";
+                    const ticketPrice = group.slots[0]?.ticketPrice || 50000;
 
-                      const groupedByStudio: Record<string, ScheduleSlot[]> = {};
-                      for (const s of timeFilteredSchedules) {
-                        const typeLabel =
-                          s.studioType === "PREMIERE"
-                            ? "The Premiere"
-                            : s.studioType === "IMAX"
-                            ? "IMAX 2D"
-                            : "Regular 2D";
-                        if (!groupedByStudio[typeLabel]) {
-                          groupedByStudio[typeLabel] = [];
-                        }
-                        groupedByStudio[typeLabel].push(s);
-                      }
+                    const openModal = () =>
+                      setActiveModalMovie({
+                        id: group.meta?.id,
+                        slug: group.meta?.slug,
+                        title: group.title,
+                        genre,
+                        durationMin: duration,
+                        rating: group.rating,
+                        posterUrl: poster,
+                        synopsis,
+                      });
 
-                      return (
-                        <div
-                          key={movie.slug}
-                          className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs"
-                        >
-                          <div className="flex flex-col sm:flex-row gap-5">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedMovieDetail(movie)}
-                              className="group relative w-28 h-40 rounded-xl overflow-hidden border border-slate-200 shrink-0 text-left"
-                            >
-                              <img
-                                src={movie.posterUrl}
-                                alt={movie.title}
-                                className="w-full h-full object-cover group-hover:scale-105 transition"
-                              />
-                              <span
-                                style={{ color: "#ffffff" }}
-                                className="absolute inset-x-0 bottom-0 bg-black/75 text-[10px] font-semibold text-center py-1"
-                              >
-                                Info Film
-                              </span>
-                            </button>
+                    const currentAreaLabel = currentCinema
+                    ? inferAreaAndProvince(currentCinema).area
+                    : "";
 
-                            <div className="flex-1">
-                              <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div>
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedMovieDetail(movie)}
-                                    className="text-xl font-bold text-[#0B192C] hover:text-[#1A56DB] transition text-left"
-                                  >
-                                    {movie.title}
-                                  </button>
-                                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                                    <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">
-                                      ★ 9.0
-                                    </span>
-                                    <span className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold">
-                                      {movie.rating}
-                                    </span>
-                                    <span className="text-xs text-slate-500">
-                                      {movie.genre} • {movie.durationMin} Menit
-                                    </span>
-                                  </div>
-                                </div>
+                    return (
+                      <div
+                        key={group.title}
+                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                      >
+                        <div className="flex flex-col gap-5 sm:flex-row">
+                          <button
+                            type="button"
+                            onClick={openModal}
+                            className="h-44 w-32 shrink-0 overflow-hidden rounded-xl border border-slate-200 focus:outline-none"
+                          >
+                            <img
+                              src={poster}
+                              alt={group.title}
+                              className="h-full w-full object-cover hover:scale-105 transition-transform"
+                            />
+                          </button>
 
+                          <div className="flex-1 space-y-4">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedMovieDetail(movie)}
-                                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#1A56DB] text-xs font-semibold text-slate-700 hover:text-[#1A56DB] transition"
+                                  onClick={openModal}
+                                  style={{ color: "#0f172a" }}
+                                  className="text-left text-lg font-extrabold hover:text-[#1a56db] transition-colors"
                                 >
-                                  Sinopsis &amp; Info
+                                  {group.title}
                                 </button>
+                                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                                  <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-800">
+                                    ★ 9.0
+                                  </span>
+                                  <span className="rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-700">
+                                    {group.rating}
+                                  </span>
+                                  <span>
+                                    {genre} • {duration} Menit
+                                  </span>
+                                </div>
                               </div>
 
-                              <div className="mt-5 space-y-4">
-                                {Object.entries(groupedByStudio).map(
-                                  ([studioLabel, slots]) => {
-                                    const singlePrice = slots[0].ticketPrice;
-                                    const estimatedTotal =
-                                      singlePrice * ticketCount;
-                                    return (
-                                      <div
-                                        key={studioLabel}
-                                        className="pt-3 border-t border-slate-100"
-                                      >
-                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                                          <div className="flex items-center gap-2">
-                                            <span className="text-xs font-bold text-slate-800">
-                                              {studioLabel}
-                                            </span>
-                                            {isWeekendActive && (
-                                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
-                                                Weekend
-                                              </span>
-                                            )}
-                                          </div>
-                                          <div className="text-right">
-                                            <span className="text-xs font-extrabold text-rose-600">
-                                              {formatRupiah(singlePrice)}
-                                            </span>
-                                            <span className="text-[11px] text-slate-400">
-                                              {" "}
-                                              / tiket
-                                            </span>
-                                            {ticketCount > 1 && (
-                                              <span className="ml-2 text-[11px] font-bold text-[#1A56DB] bg-blue-50 px-2 py-0.5 rounded">
-                                                {ticketCount}x ={" "}
-                                                {formatRupiah(estimatedTotal)}
-                                              </span>
-                                            )}
-                                          </div>
-                                        </div>
+                              <button
+                                type="button"
+                                onClick={openModal}
+                                style={{ color: "#1e293b" }}
+                                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold hover:border-[#1a56db] hover:bg-blue-50 transition-colors"
+                              >
+                                Sinopsis & Ulasan
+                              </button>
+                            </div>
 
-                                        <div className="flex flex-wrap gap-2.5">
-                                          {slots.map((slot) => {
-                                            const occupancyPct = Math.round(
-                                              ((slot.totalSeats -
-                                                slot.availableSeats) /
-                                                slot.totalSeats) *
-                                                100
-                                            );
-                                            const isLow =
-                                              slot.availableSeats <= 15;
-                                            return (
-                                              <Link
-                                                key={slot.id}
-                                                href={`/booking?showtimeId=${slot.id}`}
-                                                className="group px-4 py-2.5 rounded-xl bg-white hover:bg-[#1A56DB] border border-slate-200 hover:border-[#1A56DB] text-center transition min-w-[114px] shadow-2xs"
-                                              >
-                                                <div className="text-sm font-extrabold text-[#0B192C] group-hover:!text-white">
-                                                  {slot.showTime}
-                                                </div>
-                                                <div className="text-[10px] font-medium text-slate-400 group-hover:!text-blue-100">
-                                                  {slot.studio}
-                                                </div>
-                                                <div className="w-full h-1 bg-slate-100 group-hover:bg-blue-400/40 rounded-full overflow-hidden my-1">
-                                                  <div
-                                                    style={{
-                                                      width: `${Math.max(
-                                                        12,
-                                                        occupancyPct
-                                                      )}%`,
-                                                    }}
-                                                    className={`h-full rounded-full ${
-                                                      isLow
-                                                        ? "bg-amber-500 group-hover:bg-amber-300"
-                                                        : "bg-emerald-500 group-hover:bg-white"
-                                                    }`}
-                                                  />
-                                                </div>
-                                                <div
-                                                  className={`text-[9px] font-bold ${
-                                                    isLow
-                                                      ? "text-amber-600 group-hover:!text-amber-200"
-                                                      : "text-emerald-600 group-hover:!text-blue-100"
-                                                  }`}
-                                                >
-                                                  Sisa {slot.availableSeats}{" "}
-                                                  kursi
-                                                </div>
-                                              </Link>
-                                            );
-                                          })}
-                                        </div>
+                            <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+                              <span className="font-bold text-slate-800">
+                                {group.slots[0]?.studioType === "IMAX"
+                                  ? "IMAX 2D"
+                                  : group.slots[0]?.studioType === "PREMIERE"
+                                  ? "The Premiere"
+                                  : "Regular 2D"}
+                              </span>
+                              <span className="font-extrabold text-rose-600">
+                                Rp {ticketPrice.toLocaleString("id-ID")}{" "}
+                                <span className="font-normal text-slate-500">/ tiket</span>
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+                              {group.slots.map((slot) => {
+                                const remaining = Math.max(
+                                  0,
+                                  slot.totalSeats - slot.bookedCount
+                                );
+                                const isSoldOut = remaining === 0;
+
+                                if (isSoldOut) {
+                                  return (
+                                    <div
+                                      key={slot.id}
+                                      className="cursor-not-allowed rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-2.5 text-center opacity-75"
+                                    >
+                                      <div className="text-sm font-extrabold text-slate-400 line-through">
+                                        {slot.showTime}
                                       </div>
-                                    );
-                                  }
-                                )}
-                              </div>
+                                      <div className="mt-0.5 text-[10px] font-bold uppercase text-rose-600">
+                                        Closed • Habis
+                                      </div>
+                                    </div>
+                                  );
+                                }
+
+                                return (
+                                  <Link
+                                    key={slot.id}
+                                    href={`/booking?showtimeId=${slot.id}`}
+                                    className="group rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center transition-all hover:border-[#1a56db] hover:bg-blue-50/40"
+                                  >
+                                    <div className="text-sm font-extrabold text-slate-900 group-hover:text-[#1a56db]">
+                                      {slot.showTime}
+                                    </div>
+                                    <div className="text-[11px] text-slate-500">
+                                      {slot.studio}
+                                    </div>
+                                    <div className="mt-1 text-[10px] font-bold text-emerald-600">
+                                      Sisa {remaining} kursi
+                                    </div>
+                                  </Link>
+                                );
+                              })}
                             </div>
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            )}
-          </section>
-        </div>
-      </main>
-
-      {selectedMovieDetail && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setSelectedMovieDetail(null)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200 relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setSelectedMovieDetail(null)}
-              className="absolute right-4 top-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold"
-            >
-              ✕
-            </button>
-
-            <div className="flex flex-col sm:flex-row gap-5">
-              <img
-                src={selectedMovieDetail.posterUrl}
-                alt={selectedMovieDetail.title}
-                className="w-28 h-40 object-cover rounded-xl border border-slate-200 shrink-0"
-              />
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold">
-                    {selectedMovieDetail.rating}
-                  </span>
-                  <span className="text-xs text-slate-500">
-                    {selectedMovieDetail.durationMin} Menit
-                  </span>
-                  {isWeekendActive && (
-                    <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
-                      Tarif Weekend
-                    </span>
-                  )}
+                      </div>
+                    );
+                  })}
                 </div>
-                <h3 className="text-2xl font-extrabold text-[#0B192C]">
-                  {selectedMovieDetail.title}
-                </h3>
-                <p className="text-xs font-semibold text-[#1A56DB] mt-1">
-                  {selectedMovieDetail.genre}
-                </p>
-                <p className="text-sm text-slate-600 mt-3 leading-relaxed">
-                  {selectedMovieDetail.synopsis}
-                </p>
-              </div>
-            </div>
+              )}
+            </>
+          )}
+        </section>
+      </div>
 
-            <div className="mt-5 pt-4 border-t border-slate-100">
-              <p className="text-xs font-bold text-slate-500 mb-3">
-                Pilih Jam Tayang di {detailCinema?.name} ({ticketCount} Tiket):
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {selectedMovieDetail.schedules.map((slot) => (
-                  <Link
-                    key={slot.id}
-                    href={`/booking?showtimeId=${slot.id}`}
-                    style={{ backgroundColor: "#1A56DB", color: "#ffffff" }}
-                    className="px-3.5 py-2.5 rounded-xl hover:opacity-90 !text-white transition text-left"
-                  >
-                    <div className="text-sm font-extrabold !text-white">
-                      {slot.showTime} • {slot.studioType}
-                    </div>
-                    <div className="text-[11px] !text-blue-100 mt-0.5">
-                      {formatRupiah(slot.ticketPrice * ticketCount)} (
-                      {slot.availableSeats} kursi)
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <SiteFooter />
+      <MovieDetailModal
+        movie={activeModalMovie}
+        onClose={() => setActiveModalMovie(null)}
+      />
     </div>
   );
 }

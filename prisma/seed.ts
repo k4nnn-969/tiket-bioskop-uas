@@ -16,7 +16,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, IMAX 2D, The Premiere",
     totalStudios: 11,
     ticketBaseInfo: "Senin–Kamis Rp 45.000 | Jumat Rp 50.000 | Sabtu–Minggu Rp 60.000",
-    mapUrl: "https://maps.google.com/?q=Grand+Indonesia+XXI",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Grand+Indonesia+XXI+West+Mall+Jakarta+Pusat",
     baseRegPrice: 45000,
     hasImax: true,
     hasPremiere: true,
@@ -33,7 +34,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, IMAX Laser, The Premiere",
     totalStudios: 8,
     ticketBaseInfo: "Senin–Kamis Rp 50.000 | Jumat Rp 55.000 | Sabtu–Minggu Rp 65.000",
-    mapUrl: "https://maps.google.com/?q=Plaza+Senayan+XXI",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Plaza+Senayan+XXI+Jakarta+Selatan",
     baseRegPrice: 50000,
     hasImax: true,
     hasPremiere: true,
@@ -50,7 +52,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, IMAX 2D, The Premiere",
     totalStudios: 7,
     ticketBaseInfo: "Senin–Kamis Rp 45.000 | Jumat Rp 50.000 | Sabtu–Minggu Rp 60.000",
-    mapUrl: "https://maps.google.com/?q=Gandaria+City+XXI",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Gandaria+City+XXI+Jakarta+Selatan",
     baseRegPrice: 45000,
     hasImax: true,
     hasPremiere: true,
@@ -67,7 +70,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, 4DX, Velvet Suite",
     totalStudios: 10,
     ticketBaseInfo: "Senin–Kamis Rp 45.000 | Jumat Rp 50.000 | Sabtu–Minggu Rp 60.000",
-    mapUrl: "https://maps.google.com/?q=CGV+Central+Park",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=CGV+Central+Park+Jakarta+Barat",
     baseRegPrice: 45000,
     hasImax: false,
     hasPremiere: true,
@@ -84,7 +88,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, IMAX 2D, The Premiere",
     totalStudios: 10,
     ticketBaseInfo: "Senin–Kamis Rp 40.000 | Jumat Rp 45.000 | Sabtu–Minggu Rp 55.000",
-    mapUrl: "https://maps.google.com/?q=Kelapa+Gading+XXI",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Kelapa+Gading+XXI+Jakarta+Utara",
     baseRegPrice: 40000,
     hasImax: true,
     hasPremiere: true,
@@ -101,7 +106,8 @@ const cinemasData = [
     studioTypes: "Regular 2D",
     totalStudios: 6,
     ticketBaseInfo: "Senin–Kamis Rp 35.000 | Jumat Rp 40.000 | Sabtu–Minggu Rp 50.000",
-    mapUrl: "https://maps.google.com/?q=Bassura+XXI",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Bassura+XXI+Jatinegara+Jakarta+Timur",
     baseRegPrice: 35000,
     hasImax: false,
     hasPremiere: false,
@@ -120,7 +126,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, The Premiere",
     totalStudios: 7,
     ticketBaseInfo: "Senin–Kamis Rp 40.000 | Jumat Rp 45.000 | Sabtu–Minggu Rp 55.000",
-    mapUrl: "https://maps.google.com/?q=Botani+Square+XXI+Bogor",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Botani+Square+XXI+Bogor",
     baseRegPrice: 40000,
     hasImax: false,
     hasPremiere: true,
@@ -137,7 +144,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, IMAX 2D, The Premiere",
     totalStudios: 8,
     ticketBaseInfo: "Senin–Kamis Rp 40.000 | Jumat Rp 45.000 | Sabtu–Minggu Rp 55.000",
-    mapUrl: "https://maps.google.com/?q=AEON+Mall+Sentul+City+XXI",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=AEON+Mall+Sentul+City+XXI+Bogor",
     baseRegPrice: 40000,
     hasImax: true,
     hasPremiere: true,
@@ -156,7 +164,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, IMAX 2D, The Premiere",
     totalStudios: 8,
     ticketBaseInfo: "Senin–Kamis Rp 40.000 | Jumat Rp 45.000 | Sabtu–Minggu Rp 55.000",
-    mapUrl: "https://maps.google.com/?q=Margo+City+XXI+Depok",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Margo+City+XXI+Margonda+Depok",
     baseRegPrice: 40000,
     hasImax: true,
     hasPremiere: true,
@@ -173,7 +182,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, The Premiere",
     totalStudios: 6,
     ticketBaseInfo: "Senin–Kamis Rp 35.000 | Jumat Rp 40.000 | Sabtu–Minggu Rp 50.000",
-    mapUrl: "https://maps.google.com/?q=Pesona+Square+XXI+Depok",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Pesona+Square+XXI+Juanda+Depok",
     baseRegPrice: 35000,
     hasImax: false,
     hasPremiere: true,
@@ -190,7 +200,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, Sweetbox",
     totalStudios: 7,
     ticketBaseInfo: "Senin–Kamis Rp 35.000 | Jumat Rp 40.000 | Sabtu–Minggu Rp 50.000",
-    mapUrl: "https://maps.google.com/?q=CGV+Depok+Mall",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=CGV+Depok+Mall+Margonda+Depok",
     baseRegPrice: 35000,
     hasImax: false,
     hasPremiere: false,
@@ -209,7 +220,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, The Premiere",
     totalStudios: 9,
     ticketBaseInfo: "Senin–Kamis Rp 45.000 | Jumat Rp 50.000 | Sabtu–Minggu Rp 60.000",
-    mapUrl: "https://maps.google.com/?q=AEON+Mall+BSD+City+XXI",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=AEON+Mall+BSD+City+XXI+Tangerang",
     baseRegPrice: 45000,
     hasImax: false,
     hasPremiere: true,
@@ -226,7 +238,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, IMAX 2D, The Premiere",
     totalStudios: 9,
     ticketBaseInfo: "Senin–Kamis Rp 45.000 | Jumat Rp 50.000 | Sabtu–Minggu Rp 60.000",
-    mapUrl: "https://maps.google.com/?q=Summarecon+Mall+Serpong+XXI",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Summarecon+Mall+Serpong+XXI+Tangerang",
     baseRegPrice: 45000,
     hasImax: true,
     hasPremiere: true,
@@ -243,7 +256,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, Velvet Class",
     totalStudios: 8,
     ticketBaseInfo: "Senin–Kamis Rp 40.000 | Jumat Rp 45.000 | Sabtu–Minggu Rp 55.000",
-    mapUrl: "https://maps.google.com/?q=CGV+Teras+Kota+BSD",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=CGV+Teras+Kota+BSD+Tangerang+Selatan",
     baseRegPrice: 40000,
     hasImax: false,
     hasPremiere: true,
@@ -262,7 +276,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, IMAX 2D, The Premiere",
     totalStudios: 9,
     ticketBaseInfo: "Senin–Kamis Rp 40.000 | Jumat Rp 45.000 | Sabtu–Minggu Rp 55.000",
-    mapUrl: "https://maps.google.com/?q=Summarecon+Mall+Bekasi+XXI",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Summarecon+Mall+Bekasi+XXI+Bekasi",
     baseRegPrice: 40000,
     hasImax: true,
     hasPremiere: true,
@@ -279,7 +294,8 @@ const cinemasData = [
     studioTypes: "Regular 2D, The Premiere",
     totalStudios: 7,
     ticketBaseInfo: "Senin–Kamis Rp 40.000 | Jumat Rp 45.000 | Sabtu–Minggu Rp 55.000",
-    mapUrl: "https://maps.google.com/?q=Grand+Metropolitan+XXI+Bekasi",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=Grand+Metropolitan+XXI+Pekayon+Bekasi",
     baseRegPrice: 40000,
     hasImax: false,
     hasPremiere: true,
@@ -296,7 +312,7 @@ const moviesData = [
     releaseDate: "2026-11-20",
     posterUrl: "/img/Resident_Evil.webp",
     synopsis:
-      "Kebocoran virus mematikan di fasilitas bawah tanah Umbrella memicu wabah mengerikan yang mengancam seluruh kota Raccoon.",
+      "Kebocoran virus mematikan di fasilitas bawah tanah Umbrella memicu wabah mengerikan yang memaksa tim taktis berpacu melawan waktu di kota Raccoon.",
   },
   {
     slug: "forgotten-island",
@@ -307,7 +323,7 @@ const moviesData = [
     releaseDate: "2026-11-22",
     posterUrl: "/img/Forgotten_Island.webp",
     synopsis:
-      "Ekspedisi keluarga ke pulau tropis terpencil berubah menjadi petualangan kocak penuh teka-teki kuno.",
+      "Ekspedisi liburan keluarga ke pulau tropis terpencil berubah menjadi petualangan penuh teka-teki kuno dan kejadian kocak tak terduga.",
   },
   {
     slug: "fall-2-deadpoint",
@@ -318,7 +334,7 @@ const moviesData = [
     releaseDate: "2026-11-25",
     posterUrl: "/img/Fall_2.webp",
     synopsis:
-      "Dua pendaki ekstrem terjebak di puncak tebing kaca tertinggi di dunia saat badai besar tiba-tiba melanda.",
+      "Dua pendaki ekstrem terjebak di puncak menara observasi kaca tertinggi di dunia saat badai petir besar memutus jalur turun mereka.",
   },
   {
     slug: "digger",
@@ -329,7 +345,84 @@ const moviesData = [
     releaseDate: "2026-11-27",
     posterUrl: "/img/Digger.webp",
     synopsis:
-      "Kisah hangat tentang seorang penggali terowongan kota yang menemukan rahasia masa lalu di balik proyek bawah tanah.",
+      "Kisah hangat tentang seorang operator terowongan kota yang menemukan kapsul waktu berisi rahasia sejarah warga ibu kota.",
+  },
+  {
+    slug: "eclipse-protocol",
+    title: "Eclipse Protocol",
+    genre: "Action, Espionage, Thriller",
+    durationMin: 131,
+    rating: "R13+",
+    releaseDate: "2026-11-18",
+    posterUrl: "/img/Resident_Evil.webp",
+    synopsis:
+      "Seorang analis sandi harus menyusup ke jaringan satelit internasional sebelum kode peluncuran rahasia jatuh ke tangan sindikat bayangan.",
+  },
+  {
+    slug: "senja-di-stasiun-gambir",
+    title: "Senja di Stasiun Gambir",
+    genre: "Romance, Drama",
+    durationMin: 115,
+    rating: "R13+",
+    releaseDate: "2026-11-21",
+    posterUrl: "/img/Digger.webp",
+    synopsis:
+      "Pertemuan singkat di peron kereta antarkota mempertemukan dua arsitek muda dengan mimpi yang berseberangan selama tujuh tahun.",
+  },
+  {
+    slug: "nebula-drifters",
+    title: "Nebula Drifters",
+    genre: "Sci-Fi, Adventure",
+    durationMin: 138,
+    rating: "R13+",
+    releaseDate: "2026-11-19",
+    posterUrl: "/img/Forgotten_Island.webp",
+    synopsis:
+      "Awak kapal penjelajah luar angkasa menemukan sinyal kehidupan dari galaksi yang telah lama dinyatakan hilang dari peta navigasi.",
+  },
+  {
+    slug: "teror-kereta-malam",
+    title: "Teror Kereta Malam",
+    genre: "Horror, Mystery",
+    durationMin: 104,
+    rating: "D17+",
+    releaseDate: "2026-11-24",
+    posterUrl: "/img/Fall_2.webp",
+    synopsis:
+      "Perjalanan kereta terakhir menuju pegunungan berubah mencekam ketika satu per satu gerbong terputus di tengah kabut tebal.",
+  },
+  {
+    slug: "laskar-langit-kecil",
+    title: "Laskar Langit Kecil",
+    genre: "Animation, Family, Fantasy",
+    durationMin: 98,
+    rating: "SU",
+    releaseDate: "2026-11-26",
+    posterUrl: "/img/Forgotten_Island.webp",
+    synopsis:
+      "Seorang bocah pembuat layang-layang menjelajahi negeri awan untuk mengembalikan bintang jatuh ke tempat asalnya.",
+  },
+  {
+    slug: "kopi-dan-konspirasi",
+    title: "Kopi & Konspirasi",
+    genre: "Comedy, Mystery",
+    durationMin: 110,
+    rating: "R13+",
+    releaseDate: "2026-11-23",
+    posterUrl: "/img/Digger.webp",
+    synopsis:
+      "Pemilik kedai kopi lokal secara tidak sengaja merekam percakapan penting para pejabat dan harus menyelamatkan kedainya dengan cara jenaka.",
+  },
+  {
+    slug: "apex-velocity",
+    title: "Apex Velocity",
+    genre: "Action, Sport, Drama",
+    durationMin: 129,
+    rating: "R13+",
+    releaseDate: "2026-11-28",
+    posterUrl: "/img/Resident_Evil.webp",
+    synopsis:
+      "Pembalap rookie berbakat menantang juara bertahan sirkuit jalanan malam demi mempertahankan bengkel warisan keluarganya.",
   },
 ];
 
@@ -355,7 +448,7 @@ function getDaySurcharge(dateStr: string): number {
 }
 
 async function main() {
-  console.log("Seeding 16 Jabodetabek cinemas & 7-day schedules...");
+  console.log("Seeding system");
 
   await prisma.bookedSeat.deleteMany();
   await prisma.booking.deleteMany();
@@ -370,8 +463,29 @@ async function main() {
   }
 
   const dates = getNext7Days();
+  const seatLabels = [
+    "A1","A2","A3","A4","A5","A6","A7","A8",
+    "B1","B2","B3","B4","B5","B6","B7","B8",
+    "C1","C2","C3","C4","C5","C6","C7","C8",
+    "D1","D2","D3","D4","D5","D6","D7","D8",
+    "E1","E2","E3","E4","E5","E6","E7","E8",
+    "F1","F2","F3","F4","F5","F6","F7","F8",
+  ];
 
-  for (const c of cinemasData) {
+  const rotatingSlugs = [
+    "forgotten-island",
+    "fall-2-deadpoint",
+    "eclipse-protocol",
+    "senja-di-stasiun-gambir",
+    "nebula-drifters",
+    "teror-kereta-malam",
+    "laskar-langit-kecil",
+    "kopi-dan-konspirasi",
+    "apex-velocity",
+  ];
+
+  for (let cIdx = 0; cIdx < cinemasData.length; cIdx++) {
+    const c = cinemasData[cIdx];
     const cinema = await prisma.cinema.create({
       data: {
         slug: c.slug,
@@ -395,20 +509,20 @@ async function main() {
 
       const re = movieMap["resident-evil"];
       const reSlots = [
-        { studio: "Studio 1", studioType: "REGULAR", showTime: "13:15", price: c.baseRegPrice + surcharge },
-        { studio: "Studio 1", studioType: "REGULAR", showTime: "16:00", price: c.baseRegPrice + surcharge },
-        { studio: "Studio 2", studioType: "REGULAR", showTime: "19:15", price: c.baseRegPrice + surcharge },
-        { studio: "Studio 2", studioType: "REGULAR", showTime: "21:45", price: c.baseRegPrice + surcharge },
+        { studio: "Studio 1", studioType: "REGULAR", showTime: "13:15", price: c.baseRegPrice + surcharge, fullDemo: false },
+        { studio: "Studio 1", studioType: "REGULAR", showTime: "16:00", price: c.baseRegPrice + surcharge, fullDemo: false },
+        { studio: "Studio 2", studioType: "REGULAR", showTime: "19:15", price: c.baseRegPrice + surcharge, fullDemo: dIdx === 0 && cIdx < 3 },
+        { studio: "Studio 2", studioType: "REGULAR", showTime: "21:45", price: c.baseRegPrice + surcharge, fullDemo: false },
       ];
       if (c.hasImax) {
         reSlots.push(
-          { studio: "IMAX 1", studioType: "IMAX", showTime: "14:30", price: c.baseRegPrice + 25000 + surcharge },
-          { studio: "IMAX 1", studioType: "IMAX", showTime: "20:15", price: c.baseRegPrice + 25000 + surcharge }
+          { studio: "IMAX 1", studioType: "IMAX", showTime: "14:30", price: c.baseRegPrice + 25000 + surcharge, fullDemo: false },
+          { studio: "IMAX 1", studioType: "IMAX", showTime: "20:15", price: c.baseRegPrice + 25000 + surcharge, fullDemo: false }
         );
       }
 
       for (const s of reSlots) {
-        await prisma.showtime.create({
+        const createdShowtime = await prisma.showtime.create({
           data: {
             movieTitle: re.title,
             rating: re.rating,
@@ -424,6 +538,25 @@ async function main() {
             totalSeats: 48,
           },
         });
+
+        if (s.fullDemo) {
+          const dummyBooking = await prisma.booking.create({
+            data: {
+              bookingCode: `FULL-${cinema.slug.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase()}-${dIdx}`,
+              showtimeId: createdShowtime.id,
+              paymentMethod: "QRIS",
+              totalAmount: s.price * 48,
+              status: "PAID",
+            },
+          });
+          await prisma.bookedSeat.createMany({
+            data: seatLabels.map((seatCode) => ({
+              showtimeId: createdShowtime.id,
+              bookingId: dummyBooking.id,
+              seatNumber: seatCode,
+            })),
+          });
+        }
       }
 
       const digger = movieMap["digger"];
@@ -457,24 +590,31 @@ async function main() {
         });
       }
 
-      const extraMovie = dIdx % 2 === 0 ? movieMap["forgotten-island"] : movieMap["fall-2-deadpoint"];
-      for (const time of ["12:45", "17:15", "20:00"]) {
-        await prisma.showtime.create({
-          data: {
-            movieTitle: extraMovie.title,
-            rating: extraMovie.rating,
-            cinema: cinema.name,
-            cinemaId: cinema.id,
-            movieId: extraMovie.id,
-            studio: "Studio 4",
-            studioType: "REGULAR",
-            showDate,
-            showTime: time,
-            ticketPrice: c.baseRegPrice + surcharge,
-            adminFee: 4000,
-            totalSeats: 48,
-          },
-        });
+      for (let k = 0; k < 4; k++) {
+        const pickSlug = rotatingSlugs[(cIdx + dIdx + k * 2) % rotatingSlugs.length];
+        const mItem = movieMap[pickSlug];
+        const studioNum = 4 + k;
+        const slotTimes =
+          k % 2 === 0 ? ["12:30", "17:00", "21:15"] : ["13:45", "18:15", "20:50"];
+
+        for (const time of slotTimes) {
+          await prisma.showtime.create({
+            data: {
+              movieTitle: mItem.title,
+              rating: mItem.rating,
+              cinema: cinema.name,
+              cinemaId: cinema.id,
+              movieId: mItem.id,
+              studio: `Studio ${studioNum}`,
+              studioType: "REGULAR",
+              showDate,
+              showTime: time,
+              ticketPrice: c.baseRegPrice + surcharge,
+              adminFee: 4000,
+              totalSeats: 48,
+            },
+          });
+        }
       }
     }
   }
