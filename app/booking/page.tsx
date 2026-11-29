@@ -6,11 +6,8 @@ import { BookingLocationSelection } from "@/components/booking-location-selectio
 import { OrderSummary } from "@/components/order-summary";
 import { PaymentSection } from "@/components/payment-section";
 import { SeatSelection } from "@/components/seat-selection";
-<<<<<<< HEAD
 import { getLocalUser } from "@/lib/local-auth";
 import { rememberBooking } from "@/lib/local-bookings";
-import type { BookingResponse, PaidBooking, Showtime, ShowtimeResponse } from "@/lib/booking-types";
-=======
 import { SiteHeader } from "@/components/site-header";
 import type { BookingResponse, PaidBooking, Showtime, ShowtimeResponse, ShowtimesResponse } from "@/lib/booking-types";
 import { cinemasByCity, getCityForCinema, isCinemaCity, type CinemaCity } from "@/lib/cinema-locations";
@@ -19,7 +16,6 @@ import { showtimeTimestamp } from "@/lib/showtime-time";
 function sameSeats(first: string[], second: string[]) {
   return first.length === second.length && first.every((seat) => second.includes(seat));
 }
->>>>>>> origin/main
 
 export default function BookingPage() {
   const [movieTitle, setMovieTitle] = useState<string | null>(null);
@@ -309,18 +305,13 @@ export default function BookingPage() {
       }
       setTicket(result);
       setStep(3);
-<<<<<<< HEAD
       try {
-        rememberBooking(result.id, bookingUser);
+        rememberBooking(result.bookingCode, bookingUser);
       } catch {
         setError("Pembayaran berhasil, tetapi riwayat lokal gagal disimpan. Simpan tautan atau kode tiket ini.");
       }
-      window.history.replaceState(null, "", `/booking?ticket=${encodeURIComponent(result.id)}`);
-      await refreshShowtime();
-=======
       window.history.replaceState(null, "", `/booking?ticket=${encodeURIComponent(result.bookingCode)}`);
       await refreshShowtime(showtime.id);
->>>>>>> origin/main
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Pembayaran tidak dapat diproses.");
     } finally {

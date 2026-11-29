@@ -82,7 +82,7 @@ function LibraryContent({ mode }: { mode: "history" | "ticket" }) {
         <div className={styles.list}>{filtered.map((ticket) => <article key={ticket.id} className={styles.bookingCard}>
           <div className={styles.filmArt} aria-hidden="true"><span>TIX</span><strong>{ticket.showtime.rating}</strong></div>
           <div className={styles.bookingInfo}><span className={styles.badge}>{statusNames[ticket.status] ?? ticket.status}</span><h2>{ticket.showtime.movieTitle}</h2><p>{ticket.showtime.cinema} · {ticket.showtime.studio}</p><p>{formatShowDate(ticket.showtime.showDate)} · {ticket.showtime.showTime} WIB</p><p>Kursi <strong>{ticket.seats.join(", ")}</strong></p><small className={styles.muted}>Transaksi {transactionDate(ticket.createdAt)} WIB · #{ticket.bookingCode}</small></div>
-          <div className={styles.bookingAction}><small>Total pembayaran</small><strong>{formatRupiah(ticket.totalAmount)}</strong><Link className={styles.primary} href={`/eticket?ticket=${encodeURIComponent(ticket.id)}`}>Lihat E-Ticket →</Link></div>
+          <div className={styles.bookingAction}><small>Total pembayaran</small><strong>{formatRupiah(ticket.totalAmount)}</strong><Link className={styles.primary} href={`/eticket?ticket=${encodeURIComponent(ticket.bookingCode)}`}>Lihat E-Ticket →</Link></div>
         </article>)}</div>}
       <p className={styles.disclaimer}>Detail bersumber dari database pemesanan. Riwayat lama yang belum dicatat di browser tidak otomatis ditautkan ke akun.</p>
     </>}

@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-<<<<<<< HEAD
-=======
 import { QRCodeSVG } from "qrcode.react";
->>>>>>> origin/main
 import type { PaidBooking, Showtime } from "@/lib/booking-types";
 import { formatRupiah, formatShowDate } from "@/components/booking-header";
 import { TixLogo } from "@/components/tix-logo";
@@ -63,17 +60,13 @@ export function PaymentSection({
           </div>
           <div className="amount-list"><div className="amount-line total"><span>Total dibayar</span><strong>{formatRupiah(ticket.totalAmount)}</strong></div></div>
         </section>
-<<<<<<< HEAD
-        <div className="button-stack"><button type="button" className="primary-button" onClick={onStartOver}>SELESAI</button></div>
-        <div className="button-stack"><Link className="secondary-button" href={`/eticket?ticket=${encodeURIComponent(ticket.id)}`}>LIHAT E-TICKET / CETAK</Link><Link className="secondary-button" href="/history">RIWAYAT PEMESANAN</Link></div>
-        {error && <p className="notice" role="alert">{error}</p>}
-=======
         <div className="button-stack">
           <Link className="primary-button" href={`/ticket/${ticket.bookingCode}`}>LIHAT E-TICKET</Link>
           <button type="button" className="secondary-button" onClick={() => window.print()}>CETAK TIKET</button>
+          <Link className="secondary-button" href="/history">RIWAYAT PEMESANAN</Link>
           <button type="button" className="secondary-button" onClick={onStartOver}>PESAN TIKET LAIN</button>
         </div>
->>>>>>> origin/main
+        {error && <p className="notice" role="alert">{error}</p>}
         <p className="footer-note">Simpan kode booking ini. Pembayaran pada demo ini disimulasikan dan tidak memproses uang sungguhan.</p>
       </div>
     );

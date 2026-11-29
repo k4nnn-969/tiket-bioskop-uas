@@ -30,23 +30,6 @@ button, a { color: inherit; font: inherit; }
 button { cursor: pointer; }
 a { text-decoration: none; }
 
-<<<<<<< HEAD
-.booking-shell { min-height: 100vh; padding-bottom: 110px; }
-.booking-container { width: min(100%, 448px); margin: 0 auto; }
-.booking-header {
-  position: sticky; z-index: 20; top: 0;
-  border-bottom: 1px solid var(--line);
-  background: rgb(7 17 20 / 94%); backdrop-filter: blur(18px);
-}
-.header-inner { padding: 16px 21px 13px; }
-.brand-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 17px; }
-.booking-feature-links { display: flex; flex-wrap: wrap; gap: 14px; margin: -7px 0 12px; }
-.booking-feature-links a { color: #b9c5c3; font-size: 9px; font-weight: 700; }
-.booking-feature-links a:hover { color: var(--gold-light); }
-.brand { color: var(--gold-light); font-family: var(--font-cinzel), serif; font-size: 15px; font-weight: 700; letter-spacing: 2px; }
-.brand small { display: block; margin-top: 1px; color: #d3b77b; font-family: var(--font-jakarta), sans-serif; font-size: 8px; letter-spacing: 4px; text-align: center; }
-.mtix-badge { border: 1px solid rgb(197 160 89 / 40%); border-radius: 20px; padding: 5px 10px; color: var(--gold-light); font-size: 10px; font-weight: 700; letter-spacing: .5px; }
-=======
 .booking-shell { min-height: 100vh; padding-bottom: 205px; }
 .booking-container { width: min(100%, 560px); min-height: 100vh; margin: 0 auto; background: var(--background); }
 .booking-header { position: relative; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.96); }
@@ -54,7 +37,9 @@ a { text-decoration: none; }
 .booking-context { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .booking-back { display: inline-flex; align-items: center; gap: 2px; border: 0; padding: 3px 0; background: transparent; color: var(--blue); font-size: 9px; font-weight: 700; }
 .booking-context-label { color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: 1.2px; }
->>>>>>> origin/main
+.booking-feature-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; }
+.booking-feature-links a { color: var(--muted); font-size: 9px; font-weight: 700; }
+.booking-feature-links a:hover { color: var(--blue); }
 .film-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .film-heading h1 { margin: 0 0 3px; font-size: 15px; }
 .film-heading p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.7; }

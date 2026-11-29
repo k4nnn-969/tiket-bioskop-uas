@@ -22,7 +22,6 @@ export function BookingHeader({
           </Link>
           <span className="booking-context-label">PEMESANAN TIKET</span>
         </div>
-<<<<<<< HEAD
         <nav className="booking-feature-links" aria-label="Fitur lainnya">
           <Link href="/promotions">Promotions</Link>
           <Link href="/coming-soon">Coming Soon</Link>
@@ -31,8 +30,6 @@ export function BookingHeader({
           <Link href="/eticket">E-Ticket</Link>
           <Link href="/history">History</Link>
         </nav>
-=======
->>>>>>> origin/main
         <div className="film-heading">
           <div>
             <h1>{showtime?.movieTitle ?? movieTitle ?? "Pemesanan Tiket"}</h1>
