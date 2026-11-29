@@ -12,8 +12,9 @@ const jakarta = Plus_Jakarta_Sans({
 
 const NAV_ITEMS = [
   { label: "Home", href: "/" },
-  { label: "Movies", href: "/showtimes" },
-  { label: "Cinemas & Showtimes", href: "/cinemas" },
+  { label: "Movies", href: "/movies" },
+  { label: "Showtimes", href: "/showtimes" },
+  { label: "Cinemas", href: "/cinemas" },
   { label: "Promotions", href: "/promotions" },
   { label: "Coming Soon", href: "/coming-soon" },
 ];
