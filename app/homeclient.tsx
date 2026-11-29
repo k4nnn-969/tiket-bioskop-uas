@@ -1,24 +1,37 @@
-'use client';
+"use client";
 
-import { useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { SiteHeader } from '@/components/site-header';
-import styles from './page.module.css';
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import styles from "./page.module.css";
+import { TixLogo } from "@/components/tix-logo";
+import { bookingCities } from "@/lib/cinema-cities";
 
-export interface HomeMovie {
-  id: string;
-  slug: string;
+type MovieCardData = {
+  id: string | number;
+  slug?: string | null;
   title: string;
-  genre: string;
-  posterUrl: string;
-  status: string;
-  releaseDate: string;
-}
+  genre?: string | null;
+  posterUrl?: string | null;
+  releaseDate?: string | Date | null;
+};
 
-interface HomeClientProps {
-  nowShowingMovies: HomeMovie[];
-  comingSoonMovies: HomeMovie[];
+type HomeClientProps = {
+  nowShowingMovies: MovieCardData[];
+  comingSoonMovies: MovieCardData[];
+};
+
+function formatReleaseDate(value: MovieCardData["releaseDate"]): string {
+  if (!value) return "Tanggal tayang segera diumumkan";
+
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return `Mulai tayang ${value}`;
+
+  return `Mulai tayang ${new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date)}`;
 }
 
 export default function HomeClient({
@@ -26,12 +39,12 @@ export default function HomeClient({
   comingSoonMovies,
 }: HomeClientProps) {
   const router = useRouter();
-  const nowShowingRef = useRef<HTMLDivElement>(null);
 
   const [city, setCity] = useState('Jakarta');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSearch, setActiveSearch] = useState('');
   const [reminders, setReminders] = useState<string[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [authTab, setAuthTab] = useState('login');
   const [toast, setToast] = useState('');
@@ -41,17 +54,7 @@ export default function HomeClient({
     setTimeout(() => setToast(''), 3000);
   };
 
-  const scrollNowShowing = (direction: 'left' | 'right') => {
-    if (!nowShowingRef.current) return;
-    const container = nowShowingRef.current;
-    const scrollAmount = container.clientWidth;
-    container.scrollBy({
-      left: direction === 'left' ? -scrollAmount : scrollAmount,
-      behavior: 'smooth',
-    });
-  };
-
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setActiveSearch(searchQuery.trim().toLowerCase());
     const section = document.getElementById('sedang-tayang');
@@ -68,7 +71,16 @@ export default function HomeClient({
     }
   };
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleCopyPromo = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast(`Kode promo ${code} berhasil disalin!`);
+    } catch {
+      showToast("Kode promo tidak dapat disalin dari browser ini.");
+    }
+  };
+
+  const handleAuthSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setAuthOpen(false);
     showToast(authTab === 'login' ? 'Berhasil login!' : 'Pendaftaran berhasil!');
@@ -84,9 +96,57 @@ export default function HomeClient({
 
   return (
     <div className={styles.pageWrapper}>
-      <SiteHeader />
+      <div className={styles.topline}></div>
+
+      <header className={styles.header}>
+        <div className={styles.nav}>
+          <a className={styles.brand} href="#beranda" aria-label="TIX ID Beranda">
+            <TixLogo />
+          </a>
+
+          <nav className={`${styles.links} ${menuOpen ? styles.linksOpen : ''}`}>
+            <a href="#sedang-tayang">Now Showing</a>
+            <a href="#segera-tayang">Coming Soon</a>
+            <a href="#promo">Promotions</a>
+            <Link href="/cinemas">Cinema</Link>
+          </nav>
+
+          <div className={styles.navActions}>
+            <button
+              className={styles.location}
+              type="button"
+              onClick={() => {
+                const next = city === 'Jakarta' ? 'Bandung' : 'Jakarta';
+                setCity(next);
+                showToast(`Kota diubah ke ${next}`);
+              }}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              <span>{city}</span>
+            </button>
+            <button className={styles.login} type="button" onClick={() => setAuthOpen(true)}>
+              Login / Register
+            </button>
+          </div>
+
+          <button
+            className={styles.menu}
+            type="button"
+            aria-label="Buka menu"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </header>
 
       <main>
+        {/* HERO SECTION */}
         <section className={styles.hero} id="beranda">
           <div className={styles.heroInner}>
             <span className={styles.eyebrow}>Cerita seru dimulai di sini</span>
@@ -98,15 +158,15 @@ export default function HomeClient({
               Temukan film favoritmu, cek jadwal bioskop, dan siapkan popcorn. Semua tiket ada dalam satu tempat.
             </p>
             <div className={styles.heroActions}>
-              <a className={styles.primary} href="#sedang-tayang">
+              <a className={styles.primary} href="#segera-tayang">
                 Jelajahi Film{' '}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M5 12h14m-6-6 6 6-6 6" />
                 </svg>
               </a>
-              <Link className={styles.ghost} href="/promotions">
+              <a className={styles.ghost} href="#promo">
                 Lihat Promo
-              </Link>
+              </a>
             </div>
             <div className={styles.heroNote}>
               <span className={styles.liveDot}></span> Pengalaman nonton lebih praktis, langsung dari genggaman.
@@ -114,6 +174,7 @@ export default function HomeClient({
           </div>
         </section>
 
+        {/* SEARCH SECTION */}
         <div className={styles.searchShell} id="cari-film">
           <form className={styles.searchForm} onSubmit={handleSearch}>
             <div className={styles.field}>
@@ -128,12 +189,7 @@ export default function HomeClient({
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                 >
-                  <option>Jakarta</option>
-                  <option>Bandung</option>
-                  <option>Surabaya</option>
-                  <option>Yogyakarta</option>
-                  <option>Semarang</option>
-                  <option>Medan</option>
+                  {bookingCities.map((bookingCity) => <option key={bookingCity}>{bookingCity}</option>)}
                 </select>
               </div>
             </div>
@@ -168,71 +224,28 @@ export default function HomeClient({
           </form>
         </div>
 
+        {/* SECTION SEDANG TAYANG */}
         <section className={`${styles.section} ${styles.movieSection}`} id="sedang-tayang">
           <div className={styles.sectionHeading}>
             <div>
               <p className={styles.kicker}>Pilih dan Nonton Sekarang</p>
               <h2 className={styles.sectionTitle}>Sedang Tayang</h2>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {filteredNowShowing.length > 4 && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Geser kiri"
-                    onClick={() => scrollNowShowing('left')}
-                    style={{
-                      width: '34px',
-                      height: '34px',
-                      borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
-                      background: 'white',
-                      color: '#14243b',
-                      display: 'grid',
-                      placeItems: 'center',
-                    }}
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Geser kanan"
-                    onClick={() => scrollNowShowing('right')}
-                    style={{
-                      width: '34px',
-                      height: '34px',
-                      borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
-                      background: 'white',
-                      color: '#14243b',
-                      display: 'grid',
-                      placeItems: 'center',
-                    }}
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  </button>
-                </>
-              )}
-              <Link href="/movies" className={styles.btnSeeAll}>
-                Lihat Semua →
-              </Link>
-            </div>
+            <Link href="/movies" className={styles.btnSeeAll}>
+              Lihat Semua →
+            </Link>
           </div>
 
-          <div ref={nowShowingRef} className={styles.movieGrid}>
+          <div className={styles.movieGrid}>
             {filteredNowShowing.length > 0 ? (
               filteredNowShowing.map((movie) => (
                 <div key={movie.id} className={styles.movieCard}>
-                  <Link href={`/movies/${movie.slug}`} className={styles.cardLink}>
+                  <Link href={`/booking?movie=${encodeURIComponent(movie.title)}&city=${encodeURIComponent(city)}`} className={styles.cardLink}>
                     <div className={styles.poster}>
-                      <img src={movie.posterUrl} alt={movie.title} loading="lazy" />
+                      <img src={movie.posterUrl || "/img/movie-placeholder.webp"} alt={movie.title} loading="lazy" />
                     </div>
                     <div className={styles.movieInfo}>
-                      <p className={styles.genre}>{movie.genre}</p>
+                      <p className={styles.genre}>{movie.genre || "Genre belum tersedia"}</p>
                       <h3 className={styles.movieTitle}>{movie.title}</h3>
                       <p className={styles.date}>Sedang tayang di bioskop</p>
                     </div>
@@ -241,13 +254,9 @@ export default function HomeClient({
                     <button
                       className={styles.buy}
                       type="button"
-                      onClick={() => router.push(`/showtimes?movie=${movie.slug}`)}
+                      onClick={() => router.push(`/booking?movie=${encodeURIComponent(movie.title)}&city=${encodeURIComponent(city)}`)}
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
-                        <path d="M13 5v2m0 10v2m0-8v2" />
-                      </svg>
-                      <span>Beli Tiket</span>
+                      🎟️ &nbsp; Beli Tiket
                     </button>
                   </div>
                 </div>
@@ -258,6 +267,7 @@ export default function HomeClient({
           </div>
         </section>
 
+        {/* SECTION SEGERA TAYANG */}
         <section className={`${styles.section} ${styles.movieSection}`} id="segera-tayang">
           <div className={styles.sectionHeading}>
             <div>
@@ -275,15 +285,15 @@ export default function HomeClient({
                 const isSet = reminders.includes(movie.title);
                 return (
                   <article key={movie.id} className={styles.movieCard}>
-                    <Link href={`/movies/${movie.slug}`} className={styles.cardLink}>
+                    <Link href={`/movies/${movie.slug ?? movie.id}`} className={styles.cardLink}>
                       <div className={styles.poster}>
-                        <img src={movie.posterUrl} alt={movie.title} loading="lazy" />
+                        <img src={movie.posterUrl || "/img/movie-placeholder.webp"} alt={movie.title} loading="lazy" />
                         <span className={styles.release}>Segera tayang</span>
                       </div>
                       <div className={styles.movieInfo}>
-                        <p className={styles.genre}>{movie.genre}</p>
+                        <p className={styles.genre}>{movie.genre || "Genre belum tersedia"}</p>
                         <h3 className={styles.movieTitle}>{movie.title}</h3>
-                        <p className={styles.date}>Mulai tayang {movie.releaseDate}</p>
+                        <p className={styles.date}>{formatReleaseDate(movie.releaseDate)}</p>
                       </div>
                     </Link>
                     <div className={styles.cardActionWrap}>
@@ -292,22 +302,7 @@ export default function HomeClient({
                         type="button"
                         onClick={() => toggleReminder(movie.title)}
                       >
-                        {isSet ? (
-                          <>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                              <path d="M20 6 9 17l-5-5" />
-                            </svg>
-                            <span>Pengingat aktif</span>
-                          </>
-                        ) : (
-                          <>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                            </svg>
-                            <span>Ingatkan saya</span>
-                          </>
-                        )}
+                        {isSet ? '✓ Pengingat aktif' : '◷ \u00A0 Ingatkan saya'}
                       </button>
                     </div>
                   </article>
@@ -319,6 +314,88 @@ export default function HomeClient({
           </div>
         </section>
 
+        {/* PROMO SECTION */}
+        <section className={styles.section} id="promo">
+          <div className={styles.sectionHeading}>
+            <div>
+              <p className={styles.kicker}>Lebih hemat, lebih seru</p>
+              <h2 className={styles.sectionTitle}>Promo pilihan minggu ini</h2>
+              <p className={styles.description}>
+                Nonton film favorit dengan penawaran spesial dari TIX ID.
+              </p>
+            </div>
+            <a className={styles.textLink} href="#promo-list">
+              Semua promo <span>→</span>
+            </a>
+          </div>
+
+          <div className={styles.promoGrid} id="promo-list">
+            <article
+              className={styles.promoCard}
+              style={{
+                backgroundImage:
+                  "url('https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1000&q=80')",
+              }}
+            >
+              <span className={styles.promoTag}>Pilihan hari ini</span>
+              <div>
+                <h3>Waktunya movie date</h3>
+                <p>Hemat tiket untuk cerita yang ingin kamu bagi.</p>
+                <button
+                  className={styles.promoCode}
+                  type="button"
+                  onClick={() => handleCopyPromo('MOVIEDATE')}
+                >
+                  KODE: MOVIEDATE <span>⧉</span>
+                </button>
+              </div>
+            </article>
+
+            <article
+              className={styles.promoCard}
+              style={{
+                backgroundImage:
+                  "url('https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=80')",
+              }}
+            >
+              <span className={styles.promoTag}>Akhir pekan</span>
+              <div>
+                <h3>Weekend, layar lebar</h3>
+                <p>Mulai akhir pekanmu dengan film pilihan.</p>
+                <button
+                  className={styles.promoCode}
+                  type="button"
+                  onClick={() => handleCopyPromo('WEEKEND')}
+                >
+                  KODE: WEEKEND <span>⧉</span>
+                </button>
+              </div>
+            </article>
+
+            <article
+              className={styles.promoCard}
+              style={{
+                backgroundImage:
+                  "url('https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=800&q=80')",
+              }}
+            >
+              <span className={styles.promoTag}>Teman nonton</span>
+              <div>
+                <h3>Serunya rame-rame</h3>
+                <p>Ajak teman dan temukan film untuk semua.</p>
+                <button
+                  className={styles.promoCode}
+                  type="button"
+                  onClick={() => handleCopyPromo('NONTONBARENG')}
+                >
+                  KODE: NONTONBARENG <span>⧉</span>
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        {/* SUPPORT SECTION */}
         <section className={styles.support} id="fitur">
           <div className={styles.supportInner}>
             <div className={styles.supportHeading}>
@@ -392,14 +469,12 @@ export default function HomeClient({
         <div className={styles.footerInner}>
           <div>
             <a className={`${styles.brand} ${styles.footerBrand}`} href="#beranda">
-              <span className={styles.brandTix}>TIX</span>
-              <span className={styles.brandId}>ID</span>
-              <span className={styles.brandDot}></span>
+              <TixLogo inverted />
             </a>
             <p className={styles.footerCaption}>Cari film. Pesan tiket. Nikmati ceritanya.</p>
           </div>
           <nav className={styles.footerLinks}>
-            <Link href="/promotions">Promotions</Link>
+            <a href="#promo">Promotions</a>
             <a href="#segera-tayang">Coming Soon</a>
             <a href="#fitur">Bantuan</a>
             <a href="#beranda">Kembali ke atas ↑</a>
@@ -407,11 +482,12 @@ export default function HomeClient({
         </div>
       </footer>
 
+      {/* MODAL AUTH */}
       {authOpen && (
         <div className={styles.backdrop} onClick={() => setAuthOpen(false)}>
           <section className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <button className={styles.close} type="button" onClick={() => setAuthOpen(false)}>
-              ✕
+              ×
             </button>
 
             <h2 className={styles.modalTitle}>Selamat datang!</h2>

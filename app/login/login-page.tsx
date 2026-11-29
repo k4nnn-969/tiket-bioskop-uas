@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { TixLogo } from "@/components/tix-logo";
 import { loginLocalUser, registerLocalUser } from "@/lib/local-auth";
 import styles from "./login.module.css";
 
@@ -56,7 +57,7 @@ export function LoginPage() {
         <div className={styles.backdrop} aria-hidden="true" />
         <section className={styles.authCard} aria-labelledby="auth-title">
           <Link className={styles.brand} href="/promotions" aria-label="TIX ID, kembali ke promo">
-            <span>TIX</span><i aria-hidden="true" /><b>ID</b>
+            <TixLogo />
           </Link>
           <p className={styles.localBadge}><span aria-hidden="true" /> DEMO LOKAL</p>
           <h1 id="auth-title">{mode === "login" ? "Selamat datang!" : "Buat akunmu"}</h1>

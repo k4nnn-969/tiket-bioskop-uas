@@ -1,27 +1,32 @@
 import type { Showtime } from "@/lib/booking-types";
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 
 const steps = ["Pilih Kursi", "Ringkasan", "Pembayaran"];
 type HeaderShowtime = Pick<Showtime, "movieTitle" | "rating" | "cinema" | "studio" | "showDate" | "showTime">;
 
-export function BookingHeader({ currentStep, showtime }: { currentStep: number; showtime: HeaderShowtime | null }) {
+export function BookingHeader({
+  currentStep, showtime, movieTitle,
+}: {
+  currentStep: number;
+  showtime: HeaderShowtime | null;
+  movieTitle?: string | null;
+}) {
   return (
     <header className="booking-header">
       <div className="header-inner">
-        <div className="brand-row">
-          <div className="brand">CINEMA XXI<small>THE PREMIERE EXPERIENCE</small></div>
-          <span className="mtix-badge">m.tix</span>
+        <div className="booking-context">
+          <Link href="/#sedang-tayang" className="booking-back">
+            <ChevronLeft size={16} strokeWidth={2.2} />
+            <span>Pilih film</span>
+          </Link>
+          <span className="booking-context-label">PEMESANAN TIKET</span>
         </div>
-        <nav className="booking-feature-links" aria-label="Fitur lainnya">
-          <Link href="/promotions">Promotions</Link>
-          <Link href="/coming-soon">Coming Soon</Link>
-          <Link href="/login">Login lokal</Link>
-        </nav>
         <div className="film-heading">
           <div>
-            <h1>{showtime?.movieTitle ?? "Pemesanan Tiket"}</h1>
-            <p>{showtime ? `${showtime.cinema} · ${showtime.studio}` : "Memuat jadwal bioskop…"}<br />
-              {showtime ? `${formatShowDate(showtime.showDate)} · ${showtime.showTime} WIB` : "Pilih kursi untuk melanjutkan"}
+            <h1>{showtime?.movieTitle ?? movieTitle ?? "Pemesanan Tiket"}</h1>
+            <p>{showtime ? `${showtime.cinema} · ${showtime.studio}` : "Pilih kota dan bioskop"}<br />
+              {showtime ? `${formatShowDate(showtime.showDate)} · ${showtime.showTime} WIB` : "Pilih tanggal dan jam tayang"}
             </p>
           </div>
           {showtime && <span className="rating-badge">{showtime.rating}</span>}
@@ -50,7 +55,8 @@ export function formatRupiah(amount: number) {
 }
 
 export function formatShowDate(value: string) {
-  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", {
+  return new Date(`${value.slice(0, 10)}T00:00:00+07:00`).toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
 }
