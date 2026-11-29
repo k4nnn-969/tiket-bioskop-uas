@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from './page.module.css';
+import { getLocalUser, logoutLocalUser, type LocalUserSummary } from '@/lib/local-auth';
 
 const nowShowingMovies = [
   {
@@ -71,9 +72,27 @@ export default function HomePage() {
   const [activeSearch, setActiveSearch] = useState('');
   const [reminders, setReminders] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
-  const [authTab, setAuthTab] = useState('login');
+  const [currentUser, setCurrentUser] = useState<LocalUserSummary | null>(null);
   const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    const syncAuth = () => {
+      try {
+        setCurrentUser(getLocalUser());
+      } catch (cause) {
+        console.error("Gagal membaca sesi akun lokal.", cause);
+        setCurrentUser(null);
+      }
+    };
+
+    queueMicrotask(syncAuth);
+    window.addEventListener('tix-auth-change', syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener('tix-auth-change', syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, []);
 
   const showToast = (pesan: string) => {
     setToast(pesan);
@@ -100,12 +119,6 @@ export default function HomePage() {
   const handleCopyPromo = (code: string) => {
     navigator.clipboard.writeText(code);
     showToast(`Kode promo ${code} berhasil disalin!`);
-  };
-
-  const handleAuthSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthOpen(false);
-    showToast(authTab === 'login' ? 'Berhasil login!' : 'Pendaftaran berhasil!');
   };
 
   const filteredNowShowing = nowShowingMovies.filter((movie) =>
@@ -151,9 +164,16 @@ export default function HomePage() {
               </svg>
               <span>{city}</span>
             </button>
-            <button className={styles.login} type="button" onClick={() => setAuthOpen(true)}>
-              Login / Register
-            </button>
+            {currentUser ? (
+              <>
+                <span className={styles.userName} title={currentUser.email}>{currentUser.name}</span>
+                <button className={styles.login} type="button" onClick={logoutLocalUser}>
+                  Logout
+                </button>
+              </>
+            ) : (
+              <Link className={styles.login} href="/login">Login / Register</Link>
+            )}
           </div>
 
           <button
@@ -512,66 +532,6 @@ export default function HomePage() {
           </nav>
         </div>
       </footer>
-
-      {/* MODAL AUTH */}
-      {authOpen && (
-        <div className={styles.backdrop} onClick={() => setAuthOpen(false)}>
-          <section className={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <button className={styles.close} type="button" onClick={() => setAuthOpen(false)}>
-              ✕
-            </button>
-
-            <h2 className={styles.modalTitle}>Selamat datang!</h2>
-            <p className={styles.subtitle}>
-              Masuk atau buat akun untuk pengalaman nonton yang lebih personal.
-            </p>
-
-            <div className={styles.tabs}>
-              <button
-                className={`${styles.tab} ${authTab === 'login' ? styles.tabActive : ''}`}
-                type="button"
-                onClick={() => setAuthTab('login')}
-              >
-                Login
-              </button>
-              <button
-                className={`${styles.tab} ${authTab === 'register' ? styles.tabActive : ''}`}
-                type="button"
-                onClick={() => setAuthTab('register')}
-              >
-                Daftar
-              </button>
-            </div>
-
-            <form className={styles.authForm} onSubmit={handleAuthSubmit}>
-              <label className={styles.authField}>
-                Email atau nomor ponsel
-                <input type="text" placeholder="nama@email.com" required />
-              </label>
-
-              {authTab === 'register' && (
-                <label className={styles.authField}>
-                  Nama lengkap
-                  <input type="text" placeholder="Nama kamu" required />
-                </label>
-              )}
-
-              <label className={styles.authField}>
-                Kata sandi
-                <input type="password" placeholder="Masukkan kata sandi" minLength={6} required />
-              </label>
-
-              <button className={styles.authSubmit} type="submit">
-                {authTab === 'login' ? 'Login' : 'Daftar'}
-              </button>
-            </form>
-
-            <p className={styles.legal}>
-              Dengan melanjutkan, kamu menyetujui Syarat &amp; Ketentuan serta Kebijakan Privasi TIX ID.
-            </p>
-          </section>
-        </div>
-      )}
 
       {toast && <div className={styles.toast}>{toast}</div>}
     </div>

@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import {
+  getLocalUser,
+  logoutLocalUser,
+  type LocalUserSummary,
+} from "@/lib/local-auth";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -32,19 +37,36 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [selectedLoc, setSelectedLoc] = useState("Jakarta");
   const [openLocMenu, setOpenLocMenu] = useState(false);
+  const [currentUser, setCurrentUser] = useState<LocalUserSummary | null>(null);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("tixid_header_location");
       if (saved) {
-        setSelectedLoc(saved);
+        queueMicrotask(() => setSelectedLoc(saved));
       } else {
         localStorage.setItem("tixid_header_location", "Jakarta");
       }
     } catch {
       // ignore
     }
+
+    const syncAuth = () => {
+      try {
+        setCurrentUser(getLocalUser());
+      } catch {
+        setCurrentUser(null);
+      }
+    };
+
+    queueMicrotask(syncAuth);
+    window.addEventListener("tix-auth-change", syncAuth);
+    return () => window.removeEventListener("tix-auth-change", syncAuth);
   }, []);
+
+  const handleLogout = () => {
+    logoutLocalUser();
+  };
 
   const handleSelectLocation = (locLabel: string, province: string) => {
     setSelectedLoc(locLabel);
@@ -155,13 +177,32 @@ export function SiteHeader() {
             )}
           </div>
 
-          <Link
-            href="/login"
-            style={{ color: "#0f172a", fontWeight: 700 }}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs hover:border-[#1a56db] hover:text-[#1a56db] transition-colors"
-          >
-            Sign In / Register
-          </Link>
+          {currentUser ? (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                title={currentUser.email}
+                className="max-w-32 truncate rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-[#1a56db]"
+              >
+                {currentUser.name}
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-red-300 hover:text-red-600"
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              style={{ color: "#0f172a", fontWeight: 700 }}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs hover:border-[#1a56db] hover:text-[#1a56db] transition-colors"
+            >
+              Sign In / Register
+            </Link>
+          )}
         </div>
       </div>
     </header>
