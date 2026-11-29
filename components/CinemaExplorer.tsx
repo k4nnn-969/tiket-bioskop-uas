@@ -758,8 +758,7 @@ export default function CinemaExplorer({
 
                     const openModal = () =>
                       setActiveModalMovie({
-                        id: group.meta?.id,
-                        slug: group.meta?.slug,
+                        id: group.meta?.id || group.title,
                         title: group.title,
                         genre,
                         durationMin: duration,

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -10,6 +11,7 @@ import styles from "./login.module.css";
 type FormMode = "login" | "register";
 
 export function LoginPage() {
+  const router = useRouter();
   const [mode, setMode] = useState<FormMode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -32,6 +34,8 @@ export function LoginPage() {
         ? `Akun berhasil dibuat. Selamat datang, ${user.name}!`
         : `Login berhasil. Selamat datang, ${user.name}!`);
       setPassword("");
+      router.replace("/");
+      router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Login tidak dapat diproses.");
     } finally {
