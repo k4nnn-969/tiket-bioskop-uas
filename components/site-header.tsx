@@ -1,93 +1,170 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getLocalUser, logoutLocalUser, type LocalUserSummary } from "@/lib/local-auth";
-import styles from "./site-header.module.css";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Plus_Jakarta_Sans } from "next/font/google";
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+});
+
+const NAV_ITEMS = [
+  { label: "Home", href: "/" },
+  { label: "Movies", href: "/showtimes" },
+  { label: "Cinemas & Showtimes", href: "/cinemas" },
+  { label: "Promotions", href: "/promotions" },
+  { label: "Coming Soon", href: "/coming-soon" },
+];
+
+const HEADER_LOCATIONS = [
+  { label: "Jakarta", province: "DKI Jakarta" },
+  { label: "All Jabodetabek", province: "Semua Provinsi" },
+  { label: "Bogor", province: "Jawa Barat" },
+  { label: "Depok", province: "Jawa Barat" },
+  { label: "Bekasi", province: "Jawa Barat" },
+  { label: "Tangerang", province: "Banten" },
+];
 
 export function SiteHeader() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [user, setUser] = useState<LocalUserSummary | null>(null);
-  const [authError, setAuthError] = useState("");
+  const pathname = usePathname();
+  const [selectedLoc, setSelectedLoc] = useState("Jakarta");
+  const [openLocMenu, setOpenLocMenu] = useState(false);
 
   useEffect(() => {
-    function refreshUser() {
-      try {
-        setUser(getLocalUser());
-        setAuthError("");
-      } catch (cause) {
-        setAuthError(cause instanceof Error ? cause.message : "Akun lokal tidak dapat dibaca.");
+    try {
+      const saved = localStorage.getItem("tixid_header_location");
+      if (saved) {
+        setSelectedLoc(saved);
+      } else {
+        localStorage.setItem("tixid_header_location", "Jakarta");
       }
+    } catch {
+      // ignore
     }
-
-    refreshUser();
-    window.addEventListener("tix-auth-change", refreshUser);
-    return () => window.removeEventListener("tix-auth-change", refreshUser);
   }, []);
 
-  function logout() {
+  const handleSelectLocation = (locLabel: string, province: string) => {
+    setSelectedLoc(locLabel);
+    setOpenLocMenu(false);
     try {
-      logoutLocalUser();
-      setUser(null);
-      setAuthError("");
-    } catch (cause) {
-      setAuthError(cause instanceof Error ? cause.message : "Logout tidak dapat diproses.");
+      localStorage.setItem("tixid_header_location", locLabel);
+      localStorage.setItem("tixid_header_province", province);
+      window.dispatchEvent(
+        new CustomEvent("tixid-location-change", {
+          detail: { location: locLabel, province },
+        })
+      );
+    } catch {
+      // ignore
     }
-  }
+  };
 
   return (
-    <>
-      <div className={styles.topline} />
-      <header className={styles.header}>
-        <div className={styles.nav}>
-          <Link className={styles.brand} href="/promotions" aria-label="TIX ID beranda">
-            <span>TIX</span><i aria-hidden="true" /><b>ID</b>
-          </Link>
-          <button
-            aria-controls="site-navigation"
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
-            className={styles.menu}
-            onClick={() => setMenuOpen((open) => !open)}
-            type="button"
+    <header
+      className={`${jakarta.className} sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur [color-scheme:light]`}
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex items-center gap-8">
+          {/* Logo TIX ID persis gaya navy & petir emas */}
+          <Link
+            href="/"
+            className="inline-flex items-center select-none"
+            style={{
+              fontWeight: 800,
+              fontSize: "1.6rem",
+              letterSpacing: "-0.03em",
+              color: "#0b1d3a",
+              lineHeight: 1,
+            }}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
+            <span>TIX</span>
+            <svg
+              viewBox="0 0 24 24"
+              className="mx-0.5 h-6 w-5 shrink-0"
+              style={{ fill: "#f5a623" }}
+              aria-hidden="true"
+            >
+              <path d="M13.5 1.5L4.5 14h6.2l-1.2 8.5L19.5 10h-6.2l.2-8.5z" />
             </svg>
-          </button>
-          <nav
-            aria-label="Navigasi utama"
-            className={`${styles.links} ${menuOpen ? styles.linksOpen : ""}`}
-            id="site-navigation"
-          >
-            <Link href="/" onClick={() => setMenuOpen(false)}>Beranda</Link>
-            <Link href="/booking" onClick={() => setMenuOpen(false)}>Movies</Link>
-            <Link href="/booking" onClick={() => setMenuOpen(false)}>Bioskop &amp; Jadwal</Link>
-            <Link href="/promotions" onClick={() => setMenuOpen(false)}>Promotions</Link>
-            <Link href="/coming-soon" onClick={() => setMenuOpen(false)}>Coming Soon</Link>
-            <Link href="/cinemas" onClick={() => setMenuOpen(false)}>Bioskop</Link>
-            <Link href="/showtimes" onClick={() => setMenuOpen(false)}>Jadwal Tayang</Link>
+            <span>ID</span>
+          </Link>
+
+          {/* Menu Navigasi */}
+          <nav className="hidden lg:flex items-center gap-6">
+            {NAV_ITEMS.map((item) => {
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  style={{
+                    color: isActive ? "#1a56db" : "#475569",
+                    fontWeight: 700,
+                  }}
+                  className="text-[14px] tracking-tight transition-colors hover:text-[#1a56db]"
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
-          <div className={styles.actions}>
-            <span className={styles.location}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-                <circle cx="12" cy="10" r="2.5" />
-              </svg>
-              Jakarta
-            </span>
-            {user ? (
-              <>
-                <span className={styles.userName}>Hai, {user.name}</span>
-                <button className={styles.loginButton} onClick={logout} type="button">Keluar</button>
-              </>
-            ) : (
-              <Link className={styles.loginButton} href="/login">Login / Daftar</Link>
+        </div>
+
+        {/* Kanan: Lokasi & Sign In */}
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenLocMenu((prev) => !prev)}
+              style={{ color: "#0f172a", fontWeight: 700 }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs hover:border-blue-300 hover:bg-blue-50/60 transition-colors"
+            >
+              <span className="text-[#1a56db]">📍</span>
+              <span>{selectedLoc}</span>
+              <span className="text-[10px] text-slate-400">▼</span>
+            </button>
+
+            {openLocMenu && (
+              <div className="absolute right-0 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl z-50">
+                {HEADER_LOCATIONS.map((loc) => (
+                  <button
+                    key={loc.label}
+                    type="button"
+                    onClick={() => handleSelectLocation(loc.label, loc.province)}
+                    style={{
+                      color: selectedLoc === loc.label ? "#1a56db" : "#334155",
+                      fontWeight: selectedLoc === loc.label ? 700 : 600,
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                      selectedLoc === loc.label
+                        ? "bg-blue-50"
+                        : "hover:bg-slate-50"
+                    }`}
+                  >
+                    <span>{loc.label}</span>
+                    {selectedLoc === loc.label && <span>✓</span>}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
+
+          <Link
+            href="/login"
+            style={{ color: "#0f172a", fontWeight: 700 }}
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs hover:border-[#1a56db] hover:text-[#1a56db] transition-colors"
+          >
+            Sign In / Register
+          </Link>
         </div>
-      </header>
-      {authError && <p className={styles.authError} role="alert">{authError}</p>}
-    </>
+      </div>
+    </header>
   );
 }
+
+export default SiteHeader;
