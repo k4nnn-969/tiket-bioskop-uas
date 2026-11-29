@@ -13,6 +13,8 @@ export type Showtime = {
 
 export type ShowtimeResponse = Showtime;
 
+export type ShowtimesResponse = { showtimes: Showtime[] } | { error: string };
+
 export type PaidBooking = {
   id: string;
   bookingCode: string;

@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getLocalUser, logoutLocalUser, type LocalUserSummary } from "@/lib/local-auth";
 import styles from "./site-header.module.css";
+import { TixLogo } from "./tix-logo";
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<LocalUserSummary | null>(null);
   const [authError, setAuthError] = useState("");
@@ -40,8 +43,8 @@ export function SiteHeader() {
       <div className={styles.topline} />
       <header className={styles.header}>
         <div className={styles.nav}>
-          <Link className={styles.brand} href="/promotions" aria-label="TIX ID beranda">
-            <span>TIX</span><i aria-hidden="true" /><b>ID</b>
+          <Link className={styles.brand} href="/" aria-label="TIX ID beranda">
+            <TixLogo booking={pathname.startsWith("/booking")} />
           </Link>
           <button
             aria-controls="site-navigation"
@@ -60,8 +63,15 @@ export function SiteHeader() {
             className={`${styles.links} ${menuOpen ? styles.linksOpen : ""}`}
             id="site-navigation"
           >
-            <Link href="/booking" onClick={() => setMenuOpen(false)}>Movies</Link>
-            <Link href="/booking" onClick={() => setMenuOpen(false)}>Bioskop &amp; Jadwal</Link>
+            <Link href="/#sedang-tayang" onClick={() => setMenuOpen(false)}>Movies</Link>
+            <Link
+              aria-current={pathname.startsWith("/booking") ? "page" : undefined}
+              className={pathname.startsWith("/booking") ? styles.activeLink : undefined}
+              href="/booking"
+              onClick={() => setMenuOpen(false)}
+            >
+              Bioskop &amp; Jadwal
+            </Link>
             <Link href="/promotions" onClick={() => setMenuOpen(false)}>Promotions</Link>
             <Link href="/coming-soon" onClick={() => setMenuOpen(false)}>Coming Soon</Link>
             <Link href="/profile" onClick={() => setMenuOpen(false)}>Profile</Link>

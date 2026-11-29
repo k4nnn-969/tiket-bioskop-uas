@@ -2,17 +2,21 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+<<<<<<< HEAD
+=======
+import { QRCodeSVG } from "qrcode.react";
+>>>>>>> origin/main
 import type { PaidBooking, Showtime } from "@/lib/booking-types";
 import { formatRupiah, formatShowDate } from "@/components/booking-header";
+import { TixLogo } from "@/components/tix-logo";
 
 const methods = [
-  { value: "m-tix-balance", name: "m.tix Balance", description: "Bayar menggunakan saldo m.tix" },
-  { value: "qris", name: "QRIS", description: "Scan dengan aplikasi pembayaran pilihanmu" },
-  { value: "virtual-account", name: "Virtual Account", description: "Transfer melalui rekening virtual" },
+  { value: "DANA", name: "DANA", description: "Bayar menggunakan saldo DANA" },
+  { value: "DANA Kartu", name: "Kartu Debit/Kredit", description: "Visa atau Mastercard melalui DANA" },
 ];
 
 export function PaymentSection({
-  showtime, selectedSeats, paymentMethod, ticket, error, submitting, onChangeMethod, onPay, onBack, onStartOver,
+  showtime, selectedSeats, paymentMethod, ticket, error, submitting, deadlineAt, onChangeMethod, onPay, onBack, onStartOver,
 }: {
   showtime: Showtime;
   selectedSeats: string[];
@@ -20,25 +24,20 @@ export function PaymentSection({
   ticket: PaidBooking | null;
   error: string;
   submitting: boolean;
+  deadlineAt: number | null;
   onChangeMethod: (method: string) => void;
   onPay: () => void;
   onBack: () => void;
   onStartOver: () => void;
 }) {
-  const [secondsLeft, setSecondsLeft] = useState(300);
+  const [secondsLeft, setSecondsLeft] = useState(() => deadlineAt === null ? 300 : Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000)));
   useEffect(() => {
-    if (ticket) return;
-    const timer = window.setInterval(() => {
-      setSecondsLeft((seconds) => {
-        if (seconds <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return seconds - 1;
-      });
-    }, 1000);
+    if (ticket || deadlineAt === null) return;
+    const updateTimeLeft = () => setSecondsLeft(Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000)));
+    updateTimeLeft();
+    const timer = window.setInterval(updateTimeLeft, 1000);
     return () => window.clearInterval(timer);
-  }, [ticket]);
+  }, [deadlineAt, ticket]);
 
   if (ticket) {
     return (
@@ -47,14 +46,15 @@ export function PaymentSection({
         <h2>Pembayaran Berhasil</h2>
         <p>Tiketmu tersimpan. Tunjukkan kode booking ini di bioskop.</p>
         <section className="surface ticket-card">
+          <div className="ticket-logo"><TixLogo compact /></div>
           <div className="ticket-top">
-            <div className="ticket-film">CINEMA XXI · PASS KEY</div>
             <h3 className="ticket-title">{ticket.showtime.movieTitle}</h3>
             <div className="ticket-cinema">{ticket.showtime.cinema} · {ticket.showtime.studio}</div>
             <div className="passkey">{ticket.bookingCode}</div>
             <div className="passkey-caption">KODE BOOKING / PASS KEY</div>
           </div>
           <div className="ticket-perforation" />
+          <div className="ticket-qr"><QRCodeSVG value={ticket.bookingCode} size={92} level="M" /></div>
           <div className="ticket-details">
             <div><span className="detail-label">TANGGAL</span><strong className="detail-value">{formatShowDate(ticket.showtime.showDate)}</strong></div>
             <div><span className="detail-label">JAM TAYANG</span><strong className="detail-value">{ticket.showtime.showTime} WIB</strong></div>
@@ -63,9 +63,17 @@ export function PaymentSection({
           </div>
           <div className="amount-list"><div className="amount-line total"><span>Total dibayar</span><strong>{formatRupiah(ticket.totalAmount)}</strong></div></div>
         </section>
+<<<<<<< HEAD
         <div className="button-stack"><button type="button" className="primary-button" onClick={onStartOver}>SELESAI</button></div>
         <div className="button-stack"><Link className="secondary-button" href={`/eticket?ticket=${encodeURIComponent(ticket.id)}`}>LIHAT E-TICKET / CETAK</Link><Link className="secondary-button" href="/history">RIWAYAT PEMESANAN</Link></div>
         {error && <p className="notice" role="alert">{error}</p>}
+=======
+        <div className="button-stack">
+          <Link className="primary-button" href={`/ticket/${ticket.bookingCode}`}>LIHAT E-TICKET</Link>
+          <button type="button" className="secondary-button" onClick={() => window.print()}>CETAK TIKET</button>
+          <button type="button" className="secondary-button" onClick={onStartOver}>PESAN TIKET LAIN</button>
+        </div>
+>>>>>>> origin/main
         <p className="footer-note">Simpan kode booking ini. Pembayaran pada demo ini disimulasikan dan tidak memproses uang sungguhan.</p>
       </div>
     );

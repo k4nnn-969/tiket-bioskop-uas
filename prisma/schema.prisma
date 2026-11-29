@@ -13,10 +13,11 @@ model Showtime {
   rating      String
   cinema      String
   studio      String
-  showDate    String
+  showDate    DateTime
   showTime    String
   ticketPrice Int
   adminFee    Int          @default(4000)
+  createdAt   DateTime     @default(now())
   bookings    Booking[]
   bookedSeats BookedSeat[]
 }

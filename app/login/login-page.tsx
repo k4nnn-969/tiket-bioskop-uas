@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { TixLogo } from "@/components/tix-logo";
 import { loginLocalUser, registerLocalUser } from "@/lib/local-auth";
 import styles from "./login.module.css";
 
 type FormMode = "login" | "register";
 
 export function LoginPage() {
+  const router = useRouter();
   const [mode, setMode] = useState<FormMode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -32,6 +35,8 @@ export function LoginPage() {
         ? `Akun berhasil dibuat. Selamat datang, ${user.name}!`
         : `Login berhasil. Selamat datang, ${user.name}!`);
       setPassword("");
+      router.replace("/");
+      router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Login tidak dapat diproses.");
     } finally {
@@ -52,7 +57,7 @@ export function LoginPage() {
         <div className={styles.backdrop} aria-hidden="true" />
         <section className={styles.authCard} aria-labelledby="auth-title">
           <Link className={styles.brand} href="/promotions" aria-label="TIX ID, kembali ke promo">
-            <span>TIX</span><i aria-hidden="true" /><b>ID</b>
+            <TixLogo />
           </Link>
           <p className={styles.localBadge}><span aria-hidden="true" /> DEMO LOKAL</p>
           <h1 id="auth-title">{mode === "login" ? "Selamat datang!" : "Buat akunmu"}</h1>

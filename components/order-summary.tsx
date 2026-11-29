@@ -21,7 +21,7 @@ export function OrderSummary({
       <p className="section-subtitle">Periksa kembali detail tiket sebelum melanjutkan ke pembayaran.</p>
       <section className="surface ticket-card" aria-label="Ringkasan tiket">
         <div className="ticket-top">
-          <div className="ticket-film">CINEMA XXI · E-TICKET PREVIEW</div>
+          <div className="ticket-film">TIX ID · E-TICKET PREVIEW</div>
           <h3 className="ticket-title">{showtime.movieTitle}</h3>
           <div className="ticket-cinema">{showtime.cinema} · {showtime.studio}</div>
         </div>
@@ -34,7 +34,7 @@ export function OrderSummary({
         </div>
         <div className="amount-list">
           <div className="amount-line"><span>Subtotal tiket ({selectedSeats.length} × {formatRupiah(showtime.ticketPrice)})</span><strong>{formatRupiah(subtotal)}</strong></div>
-          <div className="amount-line"><span>Biaya admin m.tix ({selectedSeats.length} × {formatRupiah(showtime.adminFee)})</span><strong>{formatRupiah(fee)}</strong></div>
+          <div className="amount-line"><span>Biaya layanan TIX ID ({selectedSeats.length} × {formatRupiah(showtime.adminFee)})</span><strong>{formatRupiah(fee)}</strong></div>
           <div className="amount-line total"><span>Total bayar</span><strong>{formatRupiah(subtotal + fee)}</strong></div>
         </div>
       </section>
