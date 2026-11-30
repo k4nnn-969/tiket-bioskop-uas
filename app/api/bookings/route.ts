@@ -1,20 +1,26 @@
 import { randomInt } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { showtimeTimestamp } from "@/lib/showtime-time";
 
 export const runtime = "nodejs";
 
-const bookingSchema = z.object({
-  showtimeId: z.string().min(1),
-  selectedSeats: z.array(z.string().regex(/^[A-H](1[0-2]|[1-9])$/)).min(1).max(6).refine(
-    (seats) => new Set(seats).size === seats.length,
-    "Kursi tidak boleh dipilih dua kali.",
-  ),
-  paymentMethod: z.enum(["DANA", "DANA Kartu"]),
-});
+const validSeat = /^[A-F][1-8]$/;
+const paymentMethods = new Set(["m-tix-balance", "qris", "virtual-account"]);
+
+type BookingPayload = {
+  showtimeId?: unknown;
+  selectedSeats?: unknown;
+  paymentMethod?: unknown;
+};
+
+function isSeatList(value: unknown): value is string[] {
+  return Array.isArray(value) &&
+    value.length >= 1 &&
+    value.length <= 6 &&
+    value.every((seat) => typeof seat === "string" && validSeat.test(seat)) &&
+    new Set(value).size === value.length;
+}
 
 function getPrismaError(error: unknown): { code: string; target?: unknown } | null {
   if (typeof error !== "object" || error === null || !("code" in error) || typeof error.code !== "string") return null;
@@ -32,15 +38,22 @@ function isBookingCodeCollision(error: unknown) {
 }
 
 export async function POST(request: Request) {
-  let body: unknown;
+  let body: BookingPayload;
   try {
-    body = await request.json();
+    body = (await request.json()) as BookingPayload;
   } catch {
     return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 });
   }
-  const parsed = bookingSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Jadwal, kursi, atau metode pembayaran tidak valid." }, { status: 400 });
-  const { showtimeId, selectedSeats, paymentMethod } = parsed.data;
+
+  const { showtimeId, selectedSeats, paymentMethod } = body;
+  if (
+    typeof showtimeId !== "string" ||
+    !isSeatList(selectedSeats) ||
+    typeof paymentMethod !== "string" ||
+    !paymentMethods.has(paymentMethod)
+  ) {
+    return NextResponse.json({ error: "Jadwal, kursi, atau metode pembayaran tidak valid." }, { status: 400 });
+  }
 
   try {
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -52,9 +65,6 @@ export async function POST(request: Request) {
             include: { bookedSeats: { where: { seatNumber: { in: selectedSeats } }, select: { seatNumber: true } } },
           });
           if (!showtime) throw new Error("SHOWTIME_NOT_FOUND");
-          if (showtimeTimestamp(showtime.showDate, showtime.showTime) <= Date.now()) {
-            throw new Error("SHOWTIME_PASSED");
-          }
           if (showtime.bookedSeats.length > 0) throw new Error("SEAT_TAKEN");
 
           const totalAmount = selectedSeats.length * (showtime.ticketPrice + showtime.adminFee);
@@ -86,13 +96,10 @@ export async function POST(request: Request) {
           };
         });
 
-        return NextResponse.json({ ...result.booking, showtime: result.showtime, seats: selectedSeats }, { status: 200 });
+        return NextResponse.json({ ...result.booking, showtime: result.showtime, seats: selectedSeats }, { status: 201 });
       } catch (error) {
         if (error instanceof Error && error.message === "SHOWTIME_NOT_FOUND") {
           return NextResponse.json({ error: "Jadwal tayang tidak ditemukan." }, { status: 404 });
-        }
-        if (error instanceof Error && error.message === "SHOWTIME_PASSED") {
-          return NextResponse.json({ error: "Jadwal tayang ini sudah lewat. Pilih jadwal lain." }, { status: 410 });
         }
         if (error instanceof Error && error.message === "SEAT_TAKEN") {
           return NextResponse.json({ error: "Kursi baru saja dipesan orang lain. Perbarui pilihan kursi dan coba lagi." }, { status: 409 });

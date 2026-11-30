@@ -4,13 +4,13 @@ import { prisma } from "@/lib/prisma";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type RouteContext = { params: Promise<{ bookingCode: string }> };
+type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: RouteContext) {
-  const { bookingCode } = await params;
+  const { id } = await params;
   try {
     const booking = await prisma.booking.findUnique({
-      where: { bookingCode },
+      where: { id },
       include: {
         showtime: true,
         bookedSeats: { orderBy: { seatNumber: "asc" }, select: { seatNumber: true } },
