@@ -62,7 +62,13 @@ export function PaymentSection({
           </div>
           <div className="amount-list"><div className="amount-line total"><span>Total dibayar</span><strong>{formatRupiah(ticket.totalAmount)}</strong></div></div>
         </section>
-        <div className="button-stack"><button type="button" className="primary-button" onClick={onStartOver}>SELESAI</button></div>
+        <div className="button-stack">
+          <Link className="primary-button" href={`/ticket/${ticket.bookingCode}`}>LIHAT E-TICKET</Link>
+          <button type="button" className="secondary-button" onClick={() => window.print()}>CETAK TIKET</button>
+          <Link className="secondary-button" href="/history">RIWAYAT PEMESANAN</Link>
+          <button type="button" className="secondary-button" onClick={onStartOver}>PESAN TIKET LAIN</button>
+        </div>
+        {error && <p className="notice" role="alert">{error}</p>}
         <p className="footer-note">Simpan kode booking ini. Pembayaran pada demo ini disimulasikan dan tidak memproses uang sungguhan.</p>
       </div>
     );
