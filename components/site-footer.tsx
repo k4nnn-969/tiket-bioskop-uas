@@ -1,6 +1,5 @@
 import Link from "next/link";
 import styles from "./site-footer.module.css";
-import { TixLogo } from "./tix-logo";
 
 export function SiteFooter() {
   return (
@@ -8,7 +7,7 @@ export function SiteFooter() {
       <div className={styles.inner}>
         <div>
           <Link className={styles.brand} href="/promotions" aria-label="TIX ID beranda">
-            <TixLogo inverted />
+            <span>TIX</span><i aria-hidden="true" /><b>ID</b>
           </Link>
           <p className={styles.caption}>Cari film. Pesan tiket. Nikmati ceritanya.</p>
         </div>
